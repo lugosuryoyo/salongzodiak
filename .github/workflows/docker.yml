@@ -139,7 +139,8 @@ jobs:
           SITE_DIR="/opt/webserver/sites/salongzodiak.iconcidev.com"
           SSH_OPTS=(-i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
 
-          ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" "mkdir -p '${SITE_DIR}'"
+          ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" \
+            "mkdir -p '${SITE_DIR}' && rm -f '${SITE_DIR}/docker-compose.prod.yml' '${SITE_DIR}/deploy.sh'"
 
           scp -i ~/.ssh/deploy_key -P "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
             deploy/docker-compose.prod.yml \
