@@ -17,9 +17,10 @@ docker compose up --build
 - CMS Admin: `http://localhost:8084/admin` (default: `admin@salongzodiak.se` / `ChangeMe123!`)
 
 ## Contabo Server Setup
-1. Copy `deploy/docker-compose.prod.yml`, `deploy/deploy.sh`, and `deploy/.env.example` (renamed to `.env`) to `/opt/webserver/sites/salongzodiak.iconcidev.com/` on Contabo.
-2. Make `deploy.sh` executable (`chmod +x deploy.sh`).
-3. Reverse-proxy `salongzodiak.iconcidev.com` to `http://127.0.0.1:8084` (with WebSocket upgrade headers enabled for Blazor Server!).
+CI/CD follows the same pattern as `suryoyoplay`: the workflow copies `deploy/docker-compose.prod.yml` and `deploy/deploy.sh` to the server on every deploy and pipes its short-lived `GITHUB_TOKEN` to `deploy.sh`, so the **private** GHCR image is pulled without a permanent `docker login`.
+
+1. Create `/opt/webserver/sites/salongzodiak.iconcidev.com/.env` on Contabo from `deploy/.env.example` (only file you manage by hand).
+2. The app joins the shared external Docker network `web`. In Nginx Proxy Manager, forward `salongzodiak.iconcidev.com` to `http://salongzodiak-web:8084` with **Websockets Support** enabled (required for Blazor Server).
 4. Configure GitHub repository secrets on `lugosuryoyo/salongzodiak`:
    - `DEPLOY_HOST`
    - `DEPLOY_SSH_KEY`

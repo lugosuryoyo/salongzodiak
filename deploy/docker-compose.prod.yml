@@ -6,37 +6,51 @@ services:
     environment:
       POSTGRES_DB: salongzodiak
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - salongzodiak_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d salongzodiak"]
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - salongzodiak
 
   web:
-    image: ghcr.io/lugosuryoyo/salongzodiak:latest
+    image: ghcr.io/lugosuryoyo/salongzodiak:${IMAGE_TAG:-latest}
     container_name: salongzodiak-web
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+    ports:
+      - "127.0.0.1:8084:8084"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "8084"
-      ConnectionStrings__Default: "Host=db;Port=5432;Database=salongzodiak;Username=postgres;Password=${POSTGRES_PASSWORD}"
-      Stripe__SecretKey: ${STRIPE_SECRET_KEY}
-      Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET}
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=salongzodiak;Username=postgres;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+      Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
       Stripe__ConnectedAccountId: ${STRIPE_CONNECTED_ACCOUNT_ID:-}
       Stripe__ApplicationFeeBps: ${STRIPE_APPLICATION_FEE_BPS:-0}
       ImageStorage__RootPath: /var/lib/salongzodiak/images
       Admin__Email: ${ADMIN_EMAIL:-admin@salongzodiak.se}
-      Admin__Password: ${ADMIN_PASSWORD}
+      Admin__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
     volumes:
-      - ./data/images:/var/lib/salongzodiak/images
-    ports:
-      - "127.0.0.1:8084:8084"
+      - salongzodiak_images:/var/lib/salongzodiak/images
+      - salongzodiak_dataprotection:/home/app/.aspnet/DataProtection-Keys
+    networks:
+      - salongzodiak
+      - web
 
 volumes:
-  pgdata:
+  salongzodiak_pgdata:
+  salongzodiak_images:
+  salongzodiak_dataprotection:
+
+networks:
+  salongzodiak:
+    driver: bridge
+  web:
+    external: true
