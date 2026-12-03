@@ -7,4 +7,7 @@ uploads/
 *.user
 *.suo
 .env
+*.db
+*.db-shm
+*.db-wal
 appsettings.Development.json
