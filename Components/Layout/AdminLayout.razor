@@ -1,0 +1,36 @@
+@inherits LayoutComponentBase
+
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <div>
+            <a href="/" style="display:inline-block; background:#ffffff; padding:8px 12px; margin-bottom:10px;">
+                <img src="/images/zodiak-logo.svg" alt="Zodiak" style="height:28px;" />
+            </a>
+            <div style="font-size:11px; letter-spacing:0.16em; text-transform:uppercase; color:#9a958d;">
+                CMS &amp; Butiksadmin
+            </div>
+        </div>
+
+        <nav class="admin-nav">
+            <NavLink href="/admin" Match="NavLinkMatch.All">Översikt</NavLink>
+            <NavLink href="/admin/kampanjer">Kampanjer</NavLink>
+            <NavLink href="/admin/produkter">Produkter</NavLink>
+            <NavLink href="/admin/kategorier">Kategorier</NavLink>
+            <NavLink href="/admin/bestallningar">Beställningar</NavLink>
+            <NavLink href="/admin/innehall">Sidinnehåll</NavLink>
+        </nav>
+
+        <div style="margin-top:auto; display:grid; gap:10px; padding-top:20px; border-top:1px solid rgba(255,255,255,0.12);">
+            <a href="/" style="font-size:13px; color:#c8c4bc;">&larr; Till butiken</a>
+            <form method="post" action="/api/auth/logout">
+                <button type="submit" class="btn btn-sm btn-ghost" style="width:100%; color:#ffffff; border-color:rgba(255,255,255,0.24);">
+                    Logga ut
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+        @Body
+    </main>
+</div>

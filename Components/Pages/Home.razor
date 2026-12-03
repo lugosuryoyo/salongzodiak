@@ -1,0 +1,206 @@
+@page "/"
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<PageTitle>Zodiak Hair &amp; Shop — Professionell hårvård &amp; Salong i Örebro</PageTitle>
+
+<section class="hero">
+    <div class="container hero-grid">
+        <div>
+            <span class="eyebrow">Vågengallerian · Örebro · Sedan 1994</span>
+            <h1>@_content.HeroTitle</h1>
+            <p class="hero-lead">@_content.HeroSubtitle</p>
+            <div class="hero-actions">
+                <a href="/butik" class="btn btn-primary">@_content.HeroCtaText</a>
+                <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="btn btn-outline">Boka tid på Bokadirekt</a>
+            </div>
+        </div>
+
+        <div class="hero-card">
+            <img src="/images/zodiak-logo.svg" alt="Zodiak Hair &amp; Shop" class="hero-card-logo" />
+            <p style="font-size:14px; color:var(--ink-soft); margin:0;">
+                Salongsutvald hårvård — handla online med snabb leverans eller hämta kostnadsfritt i vår salong på Nygatan 32.
+            </p>
+            <div class="hero-card-meta">
+                <div>
+                    <div class="hero-stat-value">0 kr</div>
+                    <div class="hero-stat-label">Hämta i salong</div>
+                </div>
+                <div>
+                    <div class="hero-stat-value">@_content.FreeShippingThresholdSek kr</div>
+                    <div class="hero-stat-label">Fri frakt från</div>
+                </div>
+                <div>
+                    <div class="hero-stat-value">Stripe</div>
+                    <div class="hero-stat-label">Trygg betalning</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (_campaigns.Count > 0)
+{
+    <section class="section" id="kampanjer">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <span class="eyebrow">Aktuellt just nu</span>
+                    <h2 class="section-title">Kampanjer &amp; Erbjudanden</h2>
+                </div>
+                <a href="/butik?kampanj=true" class="section-link">Se kampanjprodukter</a>
+            </div>
+
+            <div class="campaigns-stack">
+                @foreach (var campaign in _campaigns)
+                {
+                    var themeClass = campaign.Theme switch
+                    {
+                        CampaignTheme.Obsidian => "theme-obsidian",
+                        CampaignTheme.Sand => "theme-sand",
+                        _ => "theme-alabaster"
+                    };
+                    var btnClass = campaign.Theme == CampaignTheme.Obsidian ? "btn btn-light" : "btn btn-primary";
+
+                    <article class="campaign-banner @themeClass">
+                        <div>
+                            @if (!string.IsNullOrWhiteSpace(campaign.BadgeText))
+                            {
+                                <span class="campaign-badge">@campaign.BadgeText</span>
+                            }
+                            <h2>@campaign.Title</h2>
+                            @if (!string.IsNullOrWhiteSpace(campaign.Subtitle))
+                            {
+                                <p class="campaign-subtitle">@campaign.Subtitle</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(campaign.Description))
+                            {
+                                <p class="campaign-desc">@campaign.Description</p>
+                            }
+                            <a href="@(string.IsNullOrWhiteSpace(campaign.CtaUrl) ? "/butik" : campaign.CtaUrl)" class="@btnClass">
+                                @(string.IsNullOrWhiteSpace(campaign.CtaText) ? "Utforska kampanjen" : campaign.CtaText)
+                            </a>
+                        </div>
+
+                        <div class="campaign-media">
+                            @if (!string.IsNullOrWhiteSpace(campaign.ImageUrl))
+                            {
+                                <img src="@campaign.ImageUrl" alt="@campaign.Title" />
+                            }
+                            else if (campaign.DiscountPercent.HasValue && campaign.DiscountPercent.Value > 0)
+                            {
+                                <div class="campaign-discount-pill">
+                                    <strong>-@campaign.DiscountPercent%</strong>
+                                    <span>Kampanj</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="campaign-discount-pill">
+                                    <strong>0 kr</strong>
+                                    <span>I salong</span>
+                                </div>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section class="section section-soft">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="eyebrow">Utvalt av våra frisörer</span>
+                <h2 class="section-title">Populära produkter</h2>
+            </div>
+            <a href="/butik" class="section-link">Alla produkter</a>
+        </div>
+
+        <div class="product-grid">
+            @foreach (var product in _featuredProducts)
+            {
+                <ProductCard Product="product" />
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section" id="om-salongen">
+    <div class="container salon-grid">
+        <div>
+            <span class="eyebrow">Vår salong</span>
+            <h2 class="section-title" style="margin-bottom:20px;">@_content.AboutTitle</h2>
+            <p style="color:var(--ink-soft); margin-bottom:28px; max-width:520px;">
+                @_content.AboutText
+            </p>
+            <div class="hero-actions">
+                <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="btn btn-primary">Boka tid online</a>
+                <a href="/butik" class="btn btn-outline">Till webbshopen</a>
+            </div>
+        </div>
+
+        <div class="salon-details-card">
+            <div class="info-row">
+                <div class="info-label">Adress</div>
+                <div>@_content.SalonAddress</div>
+            </div>
+            <div class="info-row">
+                <div class="info-label">Öppettider</div>
+                <div>@_content.OpeningHours</div>
+            </div>
+            <div class="info-row">
+                <div class="info-label">Telefon</div>
+                <div>@_content.SalonPhone</div>
+            </div>
+            <div class="info-row">
+                <div class="info-label">Tidsbokning &amp; Drop-in</div>
+                <div>
+                    Välkommen på drop-in eller boka enkelt via
+                    <a href="@_content.BookingUrl" target="_blank" rel="noopener" style="text-decoration:underline;">Bokadirekt</a>.
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private SiteContent _content = new();
+    private List<Campaign> _campaigns = [];
+    private List<Product> _featuredProducts = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var now = DateTime.UtcNow;
+
+        _content = await db.SiteContents.AsNoTracking().FirstOrDefaultAsync() ?? new SiteContent();
+
+        var allCampaigns = await db.Campaigns
+            .AsNoTracking()
+            .Where(c => c.IsActive && c.ShowOnHomePage)
+            .OrderBy(c => c.DisplayOrder)
+            .ThenByDescending(c => c.CreatedAtUtc)
+            .ToListAsync();
+
+        _campaigns = allCampaigns.Where(c => c.IsCurrentlyLive(now)).ToList();
+
+        _featuredProducts = await db.Products
+            .AsNoTracking()
+            .Where(p => p.IsActive && p.IsFeatured)
+            .OrderBy(p => p.DisplayOrder)
+            .Take(6)
+            .ToListAsync();
+
+        if (_featuredProducts.Count == 0)
+        {
+            _featuredProducts = await db.Products
+                .AsNoTracking()
+                .Where(p => p.IsActive)
+                .OrderBy(p => p.DisplayOrder)
+                .Take(6)
+                .ToListAsync();
+        }
+    }
+}

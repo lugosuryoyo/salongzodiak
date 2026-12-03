@@ -1,0 +1,114 @@
+@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject StripeCheckoutService StripeService
+
+<PageTitle>Översikt — Zodiak CMS</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:28px;">
+    <div>
+        <span class="eyebrow">Zodiak CMS</span>
+        <h1 class="section-title">Översikt</h1>
+    </div>
+    <div>
+        @if (StripeService.IsConfigured)
+        {
+            <span class="status-pill active">Stripe: @(StripeService.IsTestMode ? "Testläge" : "Live")</span>
+        }
+        else
+        {
+            <span class="status-pill pending">Stripe: Ej konfigurerad</span>
+        }
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Försäljning (Betalda)</div>
+        <div class="stat-number">@_paidRevenueSek kr</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Betalda ordrar</div>
+        <div class="stat-number">@_paidOrdersCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Aktiva kampanjer</div>
+        <div class="stat-number">@_activeCampaignsCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Aktiva produkter</div>
+        <div class="stat-number">@_activeProductsCount</div>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+        <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0;">Senaste beställningar</h2>
+        <a href="/admin/bestallningar" class="section-link">Alla beställningar</a>
+    </div>
+
+    @if (_recentOrders.Count == 0)
+    {
+        <p style="color:var(--ink-muted); margin:0;">Inga beställningar ännu.</p>
+    }
+    else
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Ordernr</th>
+                    <th>Kund</th>
+                    <th>Leverans</th>
+                    <th>Status</th>
+                    <th>Totalt</th>
+                    <th>Datum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in _recentOrders)
+                {
+                    <tr>
+                        <td><strong>@o.OrderNumber</strong></td>
+                        <td>@o.CustomerName</td>
+                        <td>@(o.DeliveryMethod == DeliveryMethod.Pickup ? "Hämta i salong" : "Frakt")</td>
+                        <td><span class="status-pill @GetStatusClass(o.Status)">@o.Status</span></td>
+                        <td>@o.TotalSek kr</td>
+                        <td>@o.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private int _paidRevenueSek;
+    private int _paidOrdersCount;
+    private int _activeCampaignsCount;
+    private int _activeProductsCount;
+    private List<Order> _recentOrders = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var paidStatuses = new[] { OrderStatus.Paid, OrderStatus.Shipped, OrderStatus.Completed };
+        _paidOrdersCount = await db.Orders.CountAsync(o => paidStatuses.Contains(o.Status));
+        _paidRevenueSek = await db.Orders.Where(o => paidStatuses.Contains(o.Status)).SumAsync(o => (int?)o.TotalSek) ?? 0;
+        _activeCampaignsCount = await db.Campaigns.CountAsync(c => c.IsActive);
+        _activeProductsCount = await db.Products.CountAsync(p => p.IsActive);
+        _recentOrders = await db.Orders
+            .AsNoTracking()
+            .OrderByDescending(o => o.CreatedAtUtc)
+            .Take(8)
+            .ToListAsync();
+    }
+
+    private static string GetStatusClass(OrderStatus status) => status switch
+    {
+        OrderStatus.Paid or OrderStatus.Shipped or OrderStatus.Completed => "paid",
+        OrderStatus.PendingPayment => "pending",
+        _ => "failed"
+    };
+}

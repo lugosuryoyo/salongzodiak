@@ -1,0 +1,124 @@
+@page "/admin/kategorier"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<PageTitle>Kategorier — Zodiak CMS</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+    <div>
+        <span class="eyebrow">Sortiment</span>
+        <h1 class="section-title">Kategorier</h1>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" @onclick="NewCategory">+ Ny kategori</button>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_message))
+{
+    <div class="alert alert-success">@_message</div>
+}
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-error">@_error</div>
+}
+
+@if (_editing is not null)
+{
+    <div class="card" style="margin-bottom:24px;">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Namn *</label>
+                <input class="form-control" @bind="_editing.Name" />
+            </div>
+            <div class="form-group">
+                <label>Ordning</label>
+                <input type="number" class="form-control" @bind="_editing.DisplayOrder" />
+            </div>
+            <div class="form-group full">
+                <label>Beskrivning</label>
+                <input class="form-control" @bind="_editing.Description" />
+            </div>
+            <div class="form-group full">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" @bind="_editing.IsActive" /> Aktiv
+                </label>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button type="button" class="btn btn-primary btn-sm" @onclick="SaveAsync">Spara</button>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _editing = null">Avbryt</button>
+        </div>
+    </div>
+}
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Namn</th>
+            <th>Slug</th>
+            <th>Ordning</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var c in _categories)
+        {
+            <tr>
+                <td><strong>@c.Name</strong></td>
+                <td><code>@c.Slug</code></td>
+                <td>@c.DisplayOrder</td>
+                <td><span class="status-pill @(c.IsActive ? "active" : "")">@(c.IsActive ? "Aktiv" : "Dold")</span></td>
+                <td style="text-align:right;">
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditCategory(c)">Redigera</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<Category> _categories = [];
+    private Category? _editing;
+    private string? _message;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _categories = await db.Categories.AsNoTracking().OrderBy(c => c.DisplayOrder).ToListAsync();
+    }
+
+    private void NewCategory() => _editing = new Category { IsActive = true };
+
+    private void EditCategory(Category c) => _editing = new Category
+    {
+        Id = c.Id,
+        Name = c.Name,
+        Slug = c.Slug,
+        Description = c.Description,
+        DisplayOrder = c.DisplayOrder,
+        IsActive = c.IsActive
+    };
+
+    private async Task SaveAsync()
+    {
+        if (_editing is null || string.IsNullOrWhiteSpace(_editing.Name))
+        {
+            _error = "Namn krävs.";
+            return;
+        }
+
+        _editing.Slug = SlugHelper.ToSlug(_editing.Name);
+        await using var db = await DbFactory.CreateDbContextAsync();
+        if (_editing.Id == 0) db.Categories.Add(_editing);
+        else db.Categories.Update(_editing);
+
+        await db.SaveChangesAsync();
+        _editing = null;
+        _message = "Kategorin har sparats.";
+        await LoadAsync();
+    }
+}

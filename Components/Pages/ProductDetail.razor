@@ -1,0 +1,109 @@
+@page "/produkt/{Slug}"
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject CartStateService Cart
+
+<PageTitle>@(_product?.Name ?? "Produkt") — Zodiak Hair &amp; Shop</PageTitle>
+
+<section class="section" style="padding-top:44px;">
+    <div class="container">
+        <div style="margin-bottom:28px;">
+            <a href="/butik" style="font-size:13px; color:var(--ink-muted); letter-spacing:0.06em;">&larr; Tillbaka till butiken</a>
+        </div>
+
+        @if (_product is null)
+        {
+            <div class="card" style="text-align:center; padding:56px 24px;">
+                <h1 class="section-title" style="margin-bottom:12px;">Produkten hittades inte</h1>
+                <a href="/butik" class="btn btn-primary btn-sm">Till butiken</a>
+            </div>
+        }
+        else
+        {
+            <div class="product-detail-grid">
+                <div class="product-detail-image">
+                    <img src="@(string.IsNullOrWhiteSpace(_product.ImageUrl) ? "/images/product-shampoo.svg" : _product.ImageUrl)" alt="@_product.Name" />
+                </div>
+
+                <div>
+                    <span class="eyebrow">@_product.Brand @(_product.Category is not null ? $"· {_product.Category.Name}" : "")</span>
+                    <h1 style="font-family:var(--font-display); font-size:clamp(26px, 3vw, 36px); font-weight:400; margin:0 0 12px;">
+                        @_product.Name
+                    </h1>
+
+                    @if (!string.IsNullOrWhiteSpace(_product.VolumeText))
+                    {
+                        <div style="font-size:14px; color:var(--ink-muted); margin-bottom:20px;">Volym: @_product.VolumeText</div>
+                    }
+
+                    <div class="price-group" style="margin-bottom:24px;">
+                        <span style="font-family:var(--font-display); font-size:26px; font-weight:600;">@_product.PriceSek kr</span>
+                        @if (_product.IsOnSale)
+                        {
+                            <span class="price-compare" style="font-size:16px;">@_product.CompareAtPriceSek kr</span>
+                            <span class="status-pill active">-@_product.DiscountPercent%</span>
+                        }
+                    </div>
+
+                    <p style="font-size:15px; color:var(--ink-soft); margin-bottom:28px; white-space:pre-line;">
+                        @(string.IsNullOrWhiteSpace(_product.Description) ? _product.ShortDescription : _product.Description)
+                    </p>
+
+                    <div style="margin-bottom:24px; font-size:13px; color:var(--ink-muted);">
+                        @if (_product.StockQuantity > 0)
+                        {
+                            <span style="color:var(--success); font-weight:500;">I lager (@_product.StockQuantity st)</span>
+                            <span> · Kan hämtas i Vågengallerian eller skickas inom 1–2 vardagar</span>
+                        }
+                        else
+                        {
+                            <span style="color:var(--danger); font-weight:500;">Tillfälligt slut i lager</span>
+                        }
+                    </div>
+
+                    @if (_product.StockQuantity > 0)
+                    {
+                        <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+                            <div class="qty-control">
+                                <button type="button" @onclick="DecreaseQty">&minus;</button>
+                                <span>@_quantity</span>
+                                <button type="button" @onclick="IncreaseQty">+</button>
+                            </div>
+
+                            <button type="button" class="btn btn-primary" style="flex:1; min-width:200px;" @onclick="AddToCart">
+                                Lägg i varukorg — @(_product.PriceSek * _quantity) kr
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private Product? _product;
+    private int _quantity = 1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _quantity = 1;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _product = await db.Products
+            .AsNoTracking()
+            .Include(p => p.Category)
+            .FirstOrDefaultAsync(p => p.Slug == Slug && p.IsActive);
+    }
+
+    private void DecreaseQty() => _quantity = Math.Max(1, _quantity - 1);
+    private void IncreaseQty() => _quantity = Math.Min(_product?.StockQuantity ?? 1, _quantity + 1);
+
+    private void AddToCart()
+    {
+        if (_product is not null)
+        {
+            Cart.AddProduct(_product, _quantity, openDrawer: true);
+        }
+    }
+}

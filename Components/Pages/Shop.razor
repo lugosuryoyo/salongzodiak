@@ -1,0 +1,119 @@
+@page "/butik"
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Navigation
+
+<PageTitle>Butik — Zodiak Hair &amp; Shop</PageTitle>
+
+<section class="section" style="padding-top:48px;">
+    <div class="container">
+        <div style="margin-bottom:32px;">
+            <span class="eyebrow">Zodiak Webbshop</span>
+            <h1 class="section-title">@(_onlyOnSale ? "Kampanjprodukter" : "Hårvård & Styling")</h1>
+        </div>
+
+        <div class="filter-bar">
+            <div class="category-pills">
+                <button type="button" class="pill-btn @(_selectedCategoryId is null && !_onlyOnSale ? "active" : "")" @onclick="SelectAll">
+                    Alla
+                </button>
+                <button type="button" class="pill-btn @(_onlyOnSale ? "active" : "")" @onclick="SelectCampaigns">
+                    Kampanjer
+                </button>
+                @foreach (var cat in _categories)
+                {
+                    <button type="button" class="pill-btn @(_selectedCategoryId == cat.Id ? "active" : "")" @onclick="() => SelectCategory(cat.Id)">
+                        @cat.Name
+                    </button>
+                }
+            </div>
+
+            <input type="search"
+                   class="search-input"
+                   placeholder="Sök produkt eller märke..."
+                   @bind="_searchQuery"
+                   @bind:event="oninput" />
+        </div>
+
+        @if (FilteredProducts.Count == 0)
+        {
+            <div class="card" style="text-align:center; padding:56px 24px;">
+                <p style="color:var(--ink-muted); margin-bottom:16px;">Inga produkter matchade din filtrering.</p>
+                <button type="button" class="btn btn-outline btn-sm" @onclick="SelectAll">Visa alla produkter</button>
+            </div>
+        }
+        else
+        {
+            <div class="product-grid">
+                @foreach (var product in FilteredProducts)
+                {
+                    <ProductCard Product="product" />
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "kampanj")]
+    public bool? Kampanj { get; set; }
+
+    private List<Category> _categories = [];
+    private List<Product> _products = [];
+    private int? _selectedCategoryId;
+    private bool _onlyOnSale;
+    private string _searchQuery = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _categories = await db.Categories
+            .AsNoTracking()
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.DisplayOrder)
+            .ToListAsync();
+
+        _products = await db.Products
+            .AsNoTracking()
+            .Where(p => p.IsActive)
+            .OrderBy(p => p.DisplayOrder)
+            .ThenBy(p => p.Name)
+            .ToListAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Kampanj == true)
+        {
+            _onlyOnSale = true;
+            _selectedCategoryId = null;
+        }
+    }
+
+    private List<Product> FilteredProducts => _products
+        .Where(p => !_onlyOnSale || p.IsOnSale)
+        .Where(p => !_selectedCategoryId.HasValue || p.CategoryId == _selectedCategoryId.Value)
+        .Where(p => string.IsNullOrWhiteSpace(_searchQuery)
+            || p.Name.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase)
+            || p.Brand.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase)
+            || p.ShortDescription.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    private void SelectAll()
+    {
+        _selectedCategoryId = null;
+        _onlyOnSale = false;
+        _searchQuery = string.Empty;
+    }
+
+    private void SelectCampaigns()
+    {
+        _selectedCategoryId = null;
+        _onlyOnSale = true;
+    }
+
+    private void SelectCategory(int categoryId)
+    {
+        _onlyOnSale = false;
+        _selectedCategoryId = categoryId;
+    }
+}

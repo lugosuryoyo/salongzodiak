@@ -1,0 +1,110 @@
+@page "/admin/innehall"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<PageTitle>Sidinnehåll — Zodiak CMS</PageTitle>
+
+<div style="margin-bottom:24px;">
+    <span class="eyebrow">CMS</span>
+    <h1 class="section-title">Sidinnehåll &amp; Salongsinformation</h1>
+</div>
+
+@if (_saved)
+{
+    <div class="alert alert-success">Ändringarna har sparats och syns direkt på hemsidan.</div>
+}
+
+<div class="card">
+    <div class="form-grid">
+        <div class="form-group full">
+            <label>Toppmeddelande (Announcement bar)</label>
+            <input class="form-control" @bind="_content.AnnouncementBarText" />
+        </div>
+
+        <div class="form-group full">
+            <label>Hero-rubrik</label>
+            <input class="form-control" @bind="_content.HeroTitle" />
+        </div>
+
+        <div class="form-group full">
+            <label>Hero-text</label>
+            <textarea class="form-control" rows="2" @bind="_content.HeroSubtitle"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Hero-knapptext</label>
+            <input class="form-control" @bind="_content.HeroCtaText" />
+        </div>
+
+        <div class="form-group">
+            <label>Bokadirekt-länk</label>
+            <input class="form-control" @bind="_content.BookingUrl" />
+        </div>
+
+        <div class="form-group full">
+            <label>Om salongen — Rubrik</label>
+            <input class="form-control" @bind="_content.AboutTitle" />
+        </div>
+
+        <div class="form-group full">
+            <label>Om salongen — Text</label>
+            <textarea class="form-control" rows="3" @bind="_content.AboutText"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Adress</label>
+            <input class="form-control" @bind="_content.SalonAddress" />
+        </div>
+
+        <div class="form-group">
+            <label>Telefon</label>
+            <input class="form-control" @bind="_content.SalonPhone" />
+        </div>
+
+        <div class="form-group">
+            <label>E-post</label>
+            <input class="form-control" @bind="_content.SalonEmail" />
+        </div>
+
+        <div class="form-group">
+            <label>Öppettider</label>
+            <input class="form-control" @bind="_content.OpeningHours" />
+        </div>
+
+        <div class="form-group">
+            <label>Fri frakt från (SEK)</label>
+            <input type="number" class="form-control" @bind="_content.FreeShippingThresholdSek" />
+        </div>
+
+        <div class="form-group">
+            <label>Fraktkostnad (SEK)</label>
+            <input type="number" class="form-control" @bind="_content.ShippingFeeSek" />
+        </div>
+    </div>
+
+    <button type="button" class="btn btn-primary" style="margin-top:8px;" @onclick="SaveAsync">
+        Spara sidinnehåll
+    </button>
+</div>
+
+@code {
+    private SiteContent _content = new();
+    private bool _saved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _content = await db.SiteContents.AsNoTracking().FirstOrDefaultAsync() ?? new SiteContent { Id = 1 };
+    }
+
+    private async Task SaveAsync()
+    {
+        _saved = false;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _content.Id = 1;
+        db.SiteContents.Update(_content);
+        await db.SaveChangesAsync();
+        _saved = true;
+    }
+}

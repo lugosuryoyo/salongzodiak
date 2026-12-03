@@ -1,0 +1,176 @@
+@page "/kassa"
+@inject CartStateService Cart
+@inject OrderService OrderService
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Navigation
+
+<PageTitle>Kassa — Zodiak Hair &amp; Shop</PageTitle>
+
+<section class="section" style="padding-top:44px;">
+    <div class="container">
+        <span class="eyebrow">Säker betalning med Stripe</span>
+        <h1 class="section-title" style="margin-bottom:32px;">Kassa</h1>
+
+        @if (Cart.Items.Count == 0)
+        {
+            <div class="card" style="text-align:center; padding:56px 24px;">
+                <p style="color:var(--ink-muted); margin-bottom:20px;">Din varukorg är tom.</p>
+                <a href="/butik" class="btn btn-primary">Gå till butiken</a>
+            </div>
+        }
+        else
+        {
+            <div class="checkout-grid">
+                <div class="card">
+                    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+                    {
+                        <div class="alert alert-error">@_errorMessage</div>
+                    }
+
+                    <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 18px;">
+                        1. Leveranssätt
+                    </h2>
+
+                    <div class="delivery-options">
+                        <button type="button"
+                                class="delivery-option @(_form.DeliveryMethod == DeliveryMethod.Shipping ? "selected" : "")"
+                                @onclick="() => _form.DeliveryMethod = DeliveryMethod.Shipping">
+                            <div style="font-weight:600; margin-bottom:4px;">Frakt (@(ShippingCost == 0 ? "Fri frakt" : $"{ShippingCost} kr"))</div>
+                            <div style="font-size:13px; color:var(--ink-muted);">1–3 vardagar. Fri frakt över @_content.FreeShippingThresholdSek kr.</div>
+                        </button>
+
+                        <button type="button"
+                                class="delivery-option @(_form.DeliveryMethod == DeliveryMethod.Pickup ? "selected" : "")"
+                                @onclick="() => _form.DeliveryMethod = DeliveryMethod.Pickup">
+                            <div style="font-weight:600; margin-bottom:4px;">Hämta i salong (0 kr)</div>
+                            <div style="font-size:13px; color:var(--ink-muted);">Nygatan 32, Vågengallerian, Örebro.</div>
+                        </button>
+                    </div>
+
+                    <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 18px;">
+                        2. Dina uppgifter
+                    </h2>
+
+                    <EditForm Model="_form" OnValidSubmit="SubmitOrderAsync">
+                        <div class="form-grid">
+                            <div class="form-group full">
+                                <label>Namn *</label>
+                                <InputText class="form-control" @bind-Value="_form.CustomerName" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label>E-post *</label>
+                                <InputText type="email" class="form-control" @bind-Value="_form.CustomerEmail" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Telefon *</label>
+                                <InputText class="form-control" @bind-Value="_form.CustomerPhone" required />
+                            </div>
+
+                            @if (_form.DeliveryMethod == DeliveryMethod.Shipping)
+                            {
+                                <div class="form-group full">
+                                    <label>Gatuadress *</label>
+                                    <InputText class="form-control" @bind-Value="_form.ShippingAddress" required />
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Postnummer *</label>
+                                    <InputText class="form-control" @bind-Value="_form.PostalCode" required />
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Ort *</label>
+                                    <InputText class="form-control" @bind-Value="_form.City" required />
+                                </div>
+                            }
+
+                            <div class="form-group full">
+                                <label>Meddelande till salongen (valfritt)</label>
+                                <InputTextArea class="form-control" rows="2" @bind-Value="_form.CustomerNote" />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-full" disabled="@_isSubmitting" style="margin-top:8px;">
+                            @(_isSubmitting ? "Förbereder Stripe-betalning..." : $"Betala {TotalSek} kr med Stripe")
+                        </button>
+                    </EditForm>
+                </div>
+
+                <div class="card">
+                    <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 18px;">
+                        Din beställning
+                    </h2>
+
+                    @foreach (var item in Cart.Items)
+                    {
+                        <div style="display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--border);">
+                            <div>
+                                <div style="font-weight:500;">@item.Name</div>
+                                <div style="font-size:12px; color:var(--ink-muted);">@item.Quantity st &times; @item.UnitPriceSek kr</div>
+                            </div>
+                            <div style="font-weight:500;">@(item.UnitPriceSek * item.Quantity) kr</div>
+                        </div>
+                    }
+
+                    <div style="padding-top:16px; display:grid; gap:8px; font-size:14px;">
+                        <div style="display:flex; justify-content:space-between; color:var(--ink-soft);">
+                            <span>Delsumma</span>
+                            <span>@Cart.SubtotalSek kr</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; color:var(--ink-soft);">
+                            <span>Frakt</span>
+                            <span>@(EffectiveShippingSek == 0 ? "0 kr" : $"{EffectiveShippingSek} kr")</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; padding-top:12px; border-top:1px solid var(--border); font-family:var(--font-display); font-size:18px; font-weight:600;">
+                            <span>Att betala</span>
+                            <span>@TotalSek kr</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private readonly CheckoutFormModel _form = new();
+    private SiteContent _content = new();
+    private bool _isSubmitting;
+    private string? _errorMessage;
+
+    private int ShippingCost => Cart.SubtotalSek >= _content.FreeShippingThresholdSek ? 0 : _content.ShippingFeeSek;
+    private int EffectiveShippingSek => _form.DeliveryMethod == DeliveryMethod.Pickup ? 0 : ShippingCost;
+    private int TotalSek => Cart.SubtotalSek + EffectiveShippingSek;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _content = await db.SiteContents.AsNoTracking().FirstOrDefaultAsync() ?? new SiteContent();
+    }
+
+    private async Task SubmitOrderAsync()
+    {
+        _errorMessage = null;
+        _isSubmitting = true;
+
+        try
+        {
+            var baseUrl = Navigation.BaseUri.TrimEnd('/');
+            var result = await OrderService.CreateOrderAndStartStripeCheckoutAsync(Cart.Items, _form, baseUrl);
+
+            if (result.Success && !string.IsNullOrWhiteSpace(result.RedirectUrl))
+            {
+                Navigation.NavigateTo(result.RedirectUrl, forceLoad: true);
+                return;
+            }
+
+            _errorMessage = result.ErrorMessage ?? "Kunde inte starta betalningen. Kontrollera uppgifterna och försök igen.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+}

@@ -1,0 +1,10 @@
+**/.git
+**/.vs
+**/bin
+**/obj
+data/images
+**/uploads
+appsettings.Development.json
+docker-compose*.yml
+deploy/
+README.md

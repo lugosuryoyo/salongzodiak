@@ -1,0 +1,234 @@
+@page "/admin/kampanjer"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject ImageUploadService ImageUpload
+
+<PageTitle>Kampanjer — Zodiak CMS</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+    <div>
+        <span class="eyebrow">Startsida &amp; Erbjudanden</span>
+        <h1 class="section-title">Kampanjer</h1>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" @onclick="NewCampaign">+ Ny kampanj</button>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_message))
+{
+    <div class="alert alert-success">@_message</div>
+}
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-error">@_error</div>
+}
+
+@if (_editing is not null)
+{
+    <div class="card" style="margin-bottom:28px;">
+        <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 18px;">
+            @(_editing.Id == 0 ? "Skapa kampanj" : "Redigera kampanj")
+        </h2>
+
+        <div class="form-grid">
+            <div class="form-group full">
+                <label>Rubrik *</label>
+                <input class="form-control" @bind="_editing.Title" />
+            </div>
+
+            <div class="form-group">
+                <label>Underrubrik</label>
+                <input class="form-control" @bind="_editing.Subtitle" />
+            </div>
+
+            <div class="form-group">
+                <label>Etikett (t.ex. KAMPANJ · 20%)</label>
+                <input class="form-control" @bind="_editing.BadgeText" />
+            </div>
+
+            <div class="form-group full">
+                <label>Beskrivning</label>
+                <textarea class="form-control" rows="3" @bind="_editing.Description"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Knapptext</label>
+                <input class="form-control" @bind="_editing.CtaText" />
+            </div>
+
+            <div class="form-group">
+                <label>Knapplänk (t.ex. /butik?kampanj=true)</label>
+                <input class="form-control" @bind="_editing.CtaUrl" />
+            </div>
+
+            <div class="form-group">
+                <label>Rabatt % (valfritt)</label>
+                <input type="number" class="form-control" @bind="_editing.DiscountPercent" />
+            </div>
+
+            <div class="form-group">
+                <label>Tema</label>
+                <select class="form-control" @bind="_editing.Theme">
+                    <option value="@CampaignTheme.Obsidian">Obsidian (Svart)</option>
+                    <option value="@CampaignTheme.Sand">Sand (Varm beige)</option>
+                    <option value="@CampaignTheme.Alabaster">Alabaster (Ljus)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Sorteringsordning</label>
+                <input type="number" class="form-control" @bind="_editing.DisplayOrder" />
+            </div>
+
+            <div class="form-group">
+                <label>Kampanjbild (valfritt)</label>
+                <InputFile OnChange="UploadImageAsync" accept="image/*" class="form-control" />
+                @if (!string.IsNullOrWhiteSpace(_editing.ImageUrl))
+                {
+                    <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">Bild: @_editing.ImageUrl</div>
+                }
+            </div>
+
+            <div class="form-group full" style="flex-direction:row; gap:24px; align-items:center;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" @bind="_editing.IsActive" /> Aktiv
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" @bind="_editing.ShowOnHomePage" /> Visa på startsidan
+                </label>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" @onclick="SaveAsync">Spara kampanj</button>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _editing = null">Avbryt</button>
+        </div>
+    </div>
+}
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Rubrik</th>
+            <th>Tema</th>
+            <th>Startsida</th>
+            <th>Status</th>
+            <th>Ordning</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var c in _campaigns)
+        {
+            <tr>
+                <td>
+                    <strong>@c.Title</strong>
+                    <div style="font-size:12px; color:var(--ink-muted);">@c.BadgeText</div>
+                </td>
+                <td>@c.Theme</td>
+                <td>@(c.ShowOnHomePage ? "Ja" : "Nej")</td>
+                <td><span class="status-pill @(c.IsActive ? "active" : "")">@(c.IsActive ? "Aktiv" : "Inaktiv")</span></td>
+                <td>@c.DisplayOrder</td>
+                <td style="text-align:right; white-space:nowrap;">
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditCampaign(c)">Redigera</button>
+                    <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" @onclick="() => DeleteAsync(c.Id)">Ta bort</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<Campaign> _campaigns = [];
+    private Campaign? _editing;
+    private string? _message;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _campaigns = await db.Campaigns.AsNoTracking().OrderBy(c => c.DisplayOrder).ThenByDescending(c => c.Id).ToListAsync();
+    }
+
+    private void NewCampaign()
+    {
+        _message = null;
+        _error = null;
+        _editing = new Campaign { IsActive = true, ShowOnHomePage = true, CtaText = "Shoppa kampanjen", CtaUrl = "/butik?kampanj=true" };
+    }
+
+    private void EditCampaign(Campaign c)
+    {
+        _message = null;
+        _error = null;
+        _editing = new Campaign
+        {
+            Id = c.Id,
+            Title = c.Title,
+            Subtitle = c.Subtitle,
+            BadgeText = c.BadgeText,
+            Description = c.Description,
+            ImageUrl = c.ImageUrl,
+            CtaText = c.CtaText,
+            CtaUrl = c.CtaUrl,
+            DiscountPercent = c.DiscountPercent,
+            IsActive = c.IsActive,
+            ShowOnHomePage = c.ShowOnHomePage,
+            DisplayOrder = c.DisplayOrder,
+            Theme = c.Theme
+        };
+    }
+
+    private async Task UploadImageAsync(InputFileChangeEventArgs e)
+    {
+        if (_editing is null) return;
+        try
+        {
+            _error = null;
+            _editing.ImageUrl = await ImageUpload.SaveImageAsync(e.File);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing is null || string.IsNullOrWhiteSpace(_editing.Title))
+        {
+            _error = "Rubrik krävs.";
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        if (_editing.Id == 0)
+        {
+            db.Campaigns.Add(_editing);
+        }
+        else
+        {
+            db.Campaigns.Update(_editing);
+        }
+
+        await db.SaveChangesAsync();
+        _editing = null;
+        _message = "Kampanjen har sparats.";
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var entity = await db.Campaigns.FindAsync(id);
+        if (entity is not null)
+        {
+            db.Campaigns.Remove(entity);
+            await db.SaveChangesAsync();
+            _message = "Kampanjen togs bort.";
+            await LoadAsync();
+        }
+    }
+}

@@ -1,0 +1,80 @@
+@page "/order/tack/{OrderNumber}"
+@page "/order/avbruten/{OrderNumber}"
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject CartStateService Cart
+@inject NavigationManager Navigation
+
+<PageTitle>Order @OrderNumber — Zodiak Hair &amp; Shop</PageTitle>
+
+<section class="section" style="padding-top:64px;">
+    <div class="container" style="max-width:680px;">
+        <div class="card" style="text-align:center; padding:48px 36px;">
+            @if (_isCancelled)
+            {
+                <span class="eyebrow">Betalning avbruten</span>
+                <h1 class="section-title" style="margin-bottom:14px;">Din betalning slutfördes inte</h1>
+                <p style="color:var(--ink-soft); margin-bottom:28px;">
+                    Ingen debitering har gjorts för order <strong>@OrderNumber</strong>. Du kan återgå till kassan när du är redo.
+                </p>
+                <div style="display:flex; justify-content:center; gap:12px;">
+                    <a href="/kassa" class="btn btn-primary">Tillbaka till kassan</a>
+                    <a href="/butik" class="btn btn-outline">Fortsätt handla</a>
+                </div>
+            }
+            else
+            {
+                <span class="eyebrow">Tack för din beställning</span>
+                <h1 class="section-title" style="margin-bottom:14px;">Order @OrderNumber</h1>
+                <p style="color:var(--ink-soft); margin-bottom:28px;">
+                    Tack @_order?.CustomerName! Vi har tagit emot din beställning och bekräftar betalningen via Stripe.
+                </p>
+
+                @if (_order is not null)
+                {
+                    <div style="text-align:left; background:var(--bg-soft); border:1px solid var(--border); padding:20px; margin-bottom:28px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;">
+                            <span style="color:var(--ink-muted);">Status</span>
+                            <span class="status-pill @(_order.Status == OrderStatus.Paid ? "paid" : "pending")">@_order.Status</span>
+                        </div>
+                        @foreach (var item in _order.Items)
+                        {
+                            <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:14px;">
+                                <span>@item.Quantity &times; @item.ProductName</span>
+                                <span>@(item.UnitPriceSek * item.Quantity) kr</span>
+                            </div>
+                        }
+                        <div style="display:flex; justify-content:space-between; padding-top:10px; margin-top:8px; border-top:1px solid var(--border); font-weight:600;">
+                            <span>Totalt</span>
+                            <span>@_order.TotalSek kr</span>
+                        </div>
+                    </div>
+                }
+
+                <a href="/butik" class="btn btn-primary">Tillbaka till butiken</a>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public string OrderNumber { get; set; } = string.Empty;
+
+    private bool _isCancelled;
+    private Order? _order;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _isCancelled = Navigation.Uri.Contains("/order/avbruten/", StringComparison.OrdinalIgnoreCase);
+
+        if (!_isCancelled)
+        {
+            Cart.Clear();
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _order = await db.Orders
+            .AsNoTracking()
+            .Include(o => o.Items)
+            .FirstOrDefaultAsync(o => o.OrderNumber == OrderNumber);
+    }
+}

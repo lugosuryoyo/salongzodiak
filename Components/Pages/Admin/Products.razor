@@ -1,0 +1,265 @@
+@page "/admin/produkter"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject ImageUploadService ImageUpload
+
+<PageTitle>Produkter — Zodiak CMS</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+    <div>
+        <span class="eyebrow">Sortiment</span>
+        <h1 class="section-title">Produkter</h1>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" @onclick="NewProduct">+ Ny produkt</button>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_message))
+{
+    <div class="alert alert-success">@_message</div>
+}
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-error">@_error</div>
+}
+
+@if (_editing is not null)
+{
+    <div class="card" style="margin-bottom:28px;">
+        <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 18px;">
+            @(_editing.Id == 0 ? "Ny produkt" : "Redigera produkt")
+        </h2>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Produktnamn *</label>
+                <input class="form-control" @bind="_editing.Name" />
+            </div>
+
+            <div class="form-group">
+                <label>Varumärke</label>
+                <input class="form-control" @bind="_editing.Brand" />
+            </div>
+
+            <div class="form-group">
+                <label>Kategori *</label>
+                <select class="form-control" @bind="_editing.CategoryId">
+                    @foreach (var cat in _categories)
+                    {
+                        <option value="@cat.Id">@cat.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Volym / Storlek (t.ex. 250 ml)</label>
+                <input class="form-control" @bind="_editing.VolumeText" />
+            </div>
+
+            <div class="form-group">
+                <label>Pris (SEK) *</label>
+                <input type="number" class="form-control" @bind="_editing.PriceSek" />
+            </div>
+
+            <div class="form-group">
+                <label>Ordinarie pris (valfritt — visar kampanjrabatt)</label>
+                <input type="number" class="form-control" @bind="_editing.CompareAtPriceSek" />
+            </div>
+
+            <div class="form-group">
+                <label>Lagersaldo</label>
+                <input type="number" class="form-control" @bind="_editing.StockQuantity" />
+            </div>
+
+            <div class="form-group">
+                <label>Artikelnummer (SKU)</label>
+                <input class="form-control" @bind="_editing.Sku" />
+            </div>
+
+            <div class="form-group full">
+                <label>Kort beskrivning (visas på kortet)</label>
+                <input class="form-control" @bind="_editing.ShortDescription" />
+            </div>
+
+            <div class="form-group full">
+                <label>Fullständig beskrivning</label>
+                <textarea class="form-control" rows="4" @bind="_editing.Description"></textarea>
+            </div>
+
+            <div class="form-group full">
+                <label>Produktbild</label>
+                <InputFile OnChange="UploadImageAsync" accept="image/*" class="form-control" />
+                @if (!string.IsNullOrWhiteSpace(_editing.ImageUrl))
+                {
+                    <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">Nuvarande bild: @_editing.ImageUrl</div>
+                }
+            </div>
+
+            <div class="form-group full" style="flex-direction:row; gap:24px; align-items:center;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" @bind="_editing.IsActive" /> Aktiv i butik
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" @bind="_editing.IsFeatured" /> Utvald på startsidan
+                </label>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" @onclick="SaveAsync">Spara produkt</button>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _editing = null">Avbryt</button>
+        </div>
+    </div>
+}
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Produkt</th>
+            <th>Kategori</th>
+            <th>Pris</th>
+            <th>Lager</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in _products)
+        {
+            <tr>
+                <td>
+                    <strong>@p.Name</strong>
+                    <div style="font-size:12px; color:var(--ink-muted);">@p.Brand · @p.VolumeText</div>
+                </td>
+                <td>@p.Category?.Name</td>
+                <td>
+                    <strong>@p.PriceSek kr</strong>
+                    @if (p.IsOnSale)
+                    {
+                        <span class="price-compare" style="margin-left:6px;">@p.CompareAtPriceSek kr</span>
+                    }
+                </td>
+                <td>@p.StockQuantity st</td>
+                <td><span class="status-pill @(p.IsActive ? "active" : "")">@(p.IsActive ? "Aktiv" : "Dold")</span></td>
+                <td style="text-align:right; white-space:nowrap;">
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EditProduct(p)">Redigera</button>
+                    <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" @onclick="() => DeleteAsync(p.Id)">Ta bort</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<Product> _products = [];
+    private List<Category> _categories = [];
+    private Product? _editing;
+    private string? _message;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _categories = await db.Categories.AsNoTracking().OrderBy(c => c.DisplayOrder).ToListAsync();
+        _products = await db.Products.AsNoTracking().Include(p => p.Category).OrderBy(p => p.DisplayOrder).ThenBy(p => p.Name).ToListAsync();
+    }
+
+    private void NewProduct()
+    {
+        _message = null;
+        _error = null;
+        _editing = new Product
+        {
+            CategoryId = _categories.FirstOrDefault()?.Id ?? 0,
+            IsActive = true,
+            StockQuantity = 10,
+            ImageUrl = "/images/product-shampoo.svg"
+        };
+    }
+
+    private void EditProduct(Product p)
+    {
+        _message = null;
+        _error = null;
+        _editing = new Product
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Slug = p.Slug,
+            Brand = p.Brand,
+            CategoryId = p.CategoryId,
+            ShortDescription = p.ShortDescription,
+            Description = p.Description,
+            PriceSek = p.PriceSek,
+            CompareAtPriceSek = p.CompareAtPriceSek,
+            ImageUrl = p.ImageUrl,
+            VolumeText = p.VolumeText,
+            Sku = p.Sku,
+            StockQuantity = p.StockQuantity,
+            IsFeatured = p.IsFeatured,
+            IsActive = p.IsActive,
+            DisplayOrder = p.DisplayOrder
+        };
+    }
+
+    private async Task UploadImageAsync(InputFileChangeEventArgs e)
+    {
+        if (_editing is null) return;
+        try
+        {
+            _error = null;
+            _editing.ImageUrl = await ImageUpload.SaveImageAsync(e.File);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing is null || string.IsNullOrWhiteSpace(_editing.Name) || _editing.PriceSek <= 0)
+        {
+            _error = "Produktnamn och pris (> 0 kr) krävs.";
+            return;
+        }
+
+        _editing.Slug = string.IsNullOrWhiteSpace(_editing.Slug)
+            ? SlugHelper.ToSlug(_editing.Name)
+            : SlugHelper.ToSlug(_editing.Slug);
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        if (_editing.Id == 0)
+        {
+            if (await db.Products.AnyAsync(p => p.Slug == _editing.Slug))
+            {
+                _editing.Slug = $"{_editing.Slug}-{Random.Shared.Next(100, 999)}";
+            }
+            db.Products.Add(_editing);
+        }
+        else
+        {
+            db.Products.Update(_editing);
+        }
+
+        await db.SaveChangesAsync();
+        _editing = null;
+        _message = "Produkten har sparats.";
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var entity = await db.Products.FindAsync(id);
+        if (entity is not null)
+        {
+            db.Products.Remove(entity);
+            await db.SaveChangesAsync();
+            _message = "Produkten togs bort.";
+            await LoadAsync();
+        }
+    }
+}

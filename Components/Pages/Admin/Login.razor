@@ -1,0 +1,41 @@
+@page "/admin/login"
+@layout MainLayout
+
+<PageTitle>Admin Logga in — Zodiak Hair &amp; Shop</PageTitle>
+
+<section class="section" style="padding-top:64px;">
+    <div class="container" style="max-width:440px;">
+        <div class="card" style="padding:36px;">
+            <span class="eyebrow">CMS &amp; Administration</span>
+            <h1 class="section-title" style="margin-bottom:24px; font-size:26px;">Logga in</h1>
+
+            @if (Error == "1")
+            {
+                <div class="alert alert-error">Fel e-postadress eller lösenord.</div>
+            }
+
+            <form method="post" action="/api/auth/login">
+                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+
+                <div class="form-group">
+                    <label>E-post</label>
+                    <input type="email" name="email" class="form-control" required autocomplete="username" />
+                </div>
+
+                <div class="form-group">
+                    <label>Lösenord</label>
+                    <input type="password" name="password" class="form-control" required autocomplete="current-password" />
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full" style="margin-top:8px;">
+                    Logga in
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+}

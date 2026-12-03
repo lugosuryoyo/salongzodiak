@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 750">
+  <rect width="600" height="750" fill="#F4F2EE"/>
+  <rect x="160" y="285" width="280" height="58" rx="8" fill="#141414"/>
+  <rect x="168" y="343" width="264" height="260" rx="16" fill="#232220"/>
+  <rect x="195" y="388" width="210" height="170" rx="2" fill="#FAF9F7"/>
+  <text x="300" y="432" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="20" letter-spacing="5" fill="#141414">ZODIAK</text>
+  <rect x="235" y="442" width="130" height="15" fill="#141414"/>
+  <text x="300" y="453" text-anchor="middle" font-family="Montserrat, sans-serif" font-size="8" letter-spacing="4" fill="#FFFFFF">HAIR &amp; SHOP</text>
+  <text x="300" y="496" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="500" letter-spacing="2" fill="#141414">DEEP RESTORE</text>
+  <text x="300" y="518" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" letter-spacing="3" fill="#6B6760">HAIR MASK · 200 ML</text>
+</svg>

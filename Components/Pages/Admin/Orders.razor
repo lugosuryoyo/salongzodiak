@@ -1,0 +1,98 @@
+@page "/admin/bestallningar"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<PageTitle>Beställningar — Zodiak CMS</PageTitle>
+
+<div style="margin-bottom:24px;">
+    <span class="eyebrow">Orderhantering</span>
+    <h1 class="section-title">Beställningar</h1>
+</div>
+
+@if (_orders.Count == 0)
+{
+    <div class="card">Inga beställningar har kommit in ännu.</div>
+}
+else
+{
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Order</th>
+                <th>Kund &amp; Leverans</th>
+                <th>Produkter</th>
+                <th>Totalt</th>
+                <th>Status</th>
+                <th>Åtgärd</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var o in _orders)
+            {
+                <tr>
+                    <td>
+                        <strong>@o.OrderNumber</strong>
+                        <div style="font-size:12px; color:var(--ink-muted);">@o.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+                    </td>
+                    <td>
+                        <div>@o.CustomerName</div>
+                        <div style="font-size:12px; color:var(--ink-muted);">@o.CustomerEmail · @o.CustomerPhone</div>
+                        <div style="font-size:12px; color:var(--ink-muted);">@o.ShippingAddress, @o.PostalCode @o.City</div>
+                    </td>
+                    <td>
+                        @foreach (var item in o.Items)
+                        {
+                            <div style="font-size:13px;">@item.Quantity &times; @item.ProductName</div>
+                        }
+                    </td>
+                    <td><strong>@o.TotalSek kr</strong></td>
+                    <td><span class="status-pill @(o.Status is OrderStatus.Paid or OrderStatus.Shipped or OrderStatus.Completed ? "paid" : "pending")">@o.Status</span></td>
+                    <td>
+                        @if (o.Status == OrderStatus.Paid)
+                        {
+                            <button type="button" class="btn btn-outline btn-sm" @onclick="() => UpdateStatusAsync(o.Id, OrderStatus.Shipped)">
+                                Markera skickad/klar
+                            </button>
+                        }
+                        else if (o.Status == OrderStatus.Shipped)
+                        {
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => UpdateStatusAsync(o.Id, OrderStatus.Completed)">
+                                Slutför
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Order> _orders = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        _orders = await db.Orders
+            .AsNoTracking()
+            .Include(o => o.Items)
+            .OrderByDescending(o => o.CreatedAtUtc)
+            .Take(100)
+            .ToListAsync();
+    }
+
+    private async Task UpdateStatusAsync(Guid orderId, OrderStatus newStatus)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var order = await db.Orders.FindAsync(orderId);
+        if (order is not null)
+        {
+            order.Status = newStatus;
+            await db.SaveChangesAsync();
+            await LoadAsync();
+        }
+    }
+}

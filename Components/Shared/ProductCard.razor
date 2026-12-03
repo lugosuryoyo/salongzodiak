@@ -1,0 +1,42 @@
+@inject CartStateService Cart
+
+<article class="product-card">
+    <a href="/produkt/@Product.Slug" class="product-image-wrap">
+        <img src="@(string.IsNullOrWhiteSpace(Product.ImageUrl) ? "/images/product-shampoo.svg" : Product.ImageUrl)" alt="@Product.Name" loading="lazy" />
+        @if (Product.IsOnSale)
+        {
+            <span class="product-sale-tag">-@Product.DiscountPercent%</span>
+        }
+    </a>
+
+    <div class="product-brand">@Product.Brand @(string.IsNullOrWhiteSpace(Product.VolumeText) ? "" : $"· {Product.VolumeText}")</div>
+    <a href="/produkt/@Product.Slug">
+        <h3 class="product-title">@Product.Name</h3>
+    </a>
+    <p class="product-short">@Product.ShortDescription</p>
+
+    <div class="product-footer">
+        <div class="price-group">
+            <span class="price-current">@Product.PriceSek kr</span>
+            @if (Product.IsOnSale)
+            {
+                <span class="price-compare">@Product.CompareAtPriceSek kr</span>
+            }
+        </div>
+
+        @if (Product.StockQuantity > 0)
+        {
+            <button type="button" class="btn btn-outline btn-sm" @onclick="() => Cart.AddProduct(Product)">
+                Lägg till
+            </button>
+        }
+        else
+        {
+            <span style="font-size:12px; color:var(--ink-muted); text-transform:uppercase; letter-spacing:0.08em;">Slut</span>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Product Product { get; set; } = default!;
+}
