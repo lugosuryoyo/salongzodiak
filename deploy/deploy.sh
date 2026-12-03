@@ -35,8 +35,11 @@ echo "==> Recreating containers..."
 docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
 echo "==> Waiting for health check..."
+WEB_PORT="$(grep -E '^WEB_HTTP_PORT=' .env 2>/dev/null | cut -d= -f2 || true)"
+WEB_PORT="${WEB_PORT:-8094}"
+
 for i in $(seq 1 45); do
-  if curl -fsS "http://127.0.0.1:8084/health" >/dev/null 2>&1; then
+  if curl -fsS "http://127.0.0.1:${WEB_PORT}/health" >/dev/null 2>&1; then
     echo "==> Salong Zodiak passed health check."
     break
   fi
