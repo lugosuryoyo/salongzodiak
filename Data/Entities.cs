@@ -223,6 +223,16 @@ public class Order
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime? PaidAtUtc { get; set; }
 
+    public DateOnly? PickupDate { get; set; }
+
+    [MaxLength(40)]
+    public string PickupSlot { get; set; } = string.Empty;
+
+    [MaxLength(120)]
+    public string PlacementNote { get; set; } = string.Empty;
+
+    public DateTime? PackedAtUtc { get; set; }
+
     public List<OrderItem> Items { get; set; } = [];
 }
 

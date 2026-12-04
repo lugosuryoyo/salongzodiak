@@ -1,0 +1,360 @@
+@page "/admin/packlista"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@using System.Globalization
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<PageTitle>Packning &amp; Upphämtning — Zodiak CMS</PageTitle>
+
+<div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:24px;">
+    <div>
+        <span class="eyebrow">Click &amp; Collect · Vågengallerian</span>
+        <h1 class="section-title">Packning &amp; Upphämtning</h1>
+    </div>
+
+    <div class="category-pills">
+        <button type="button" class="pill-btn @(_filter == QueueFilter.Today ? "active" : "")" @onclick="() => _filter = QueueFilter.Today">
+            Idag (@TodayActiveCount)
+        </button>
+        <button type="button" class="pill-btn @(_filter == QueueFilter.Upcoming ? "active" : "")" @onclick="() => _filter = QueueFilter.Upcoming">
+            Framtida (@UpcomingActiveCount)
+        </button>
+        <button type="button" class="pill-btn @(_filter == QueueFilter.AllActive ? "active" : "")" @onclick="() => _filter = QueueFilter.AllActive">
+            Alla aktiva (@AllActiveCount)
+        </button>
+        <button type="button" class="pill-btn @(_filter == QueueFilter.CompletedToday ? "active" : "")" @onclick="() => _filter = QueueFilter.CompletedToday">
+            Utlämnade (@CompletedRecentCount)
+        </button>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Idag · Att packa</div>
+        <div class="stat-number">@_orders.Count(o => ResolveDate(o) == _today && o.Status == OrderStatus.Paid)</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Idag · Packade &amp; klara</div>
+        <div class="stat-number">@_orders.Count(o => ResolveDate(o) == _today && o.Status == OrderStatus.Shipped)</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Framtida beställningar</div>
+        <div class="stat-number">@UpcomingActiveCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Kvar från tidigare dagar</div>
+        <div class="stat-number">@_orders.Count(o => ResolveDate(o) < _today && o.Status is OrderStatus.Paid or OrderStatus.Shipped)</div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_toast))
+{
+    <div class="alert alert-success">@_toast</div>
+}
+
+@{
+    var grouped = FilteredOrders
+        .GroupBy(ResolveDate)
+        .OrderBy(g => g.Key)
+        .ToList();
+}
+
+@if (grouped.Count == 0)
+{
+    <div class="card" style="text-align:center; padding:48px 24px;">
+        <p style="color:var(--ink-muted); margin:0;">Inga beställningar i denna vy just nu.</p>
+    </div>
+}
+else
+{
+    @foreach (var group in grouped)
+    {
+        <div class="pack-day-group">
+            <div class="pack-day-heading">
+                <span>@FormatDayHeading(group.Key)</span>
+                <span style="font-size:12px; color:var(--ink-muted); font-weight:500;">
+                    @group.Count() @(group.Count() == 1 ? "beställning" : "beställningar")
+                </span>
+            </div>
+
+            <div class="pack-cards-stack">
+                @foreach (var order in group.OrderBy(o => ResolveSlotSortKey(o)).ThenBy(o => o.CreatedAtUtc))
+                {
+                    var isPacked = order.Status == OrderStatus.Shipped;
+                    var isCompleted = order.Status == OrderStatus.Completed;
+                    var cardClass = isCompleted ? "is-completed" : (isPacked ? "is-packed" : "");
+                    var placementValue = GetDraftPlacement(order);
+
+                    <article class="pack-card @cardClass">
+                        <div>
+                            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px;">
+                                <span class="pack-slot-badge">
+                                    @(string.IsNullOrWhiteSpace(order.PickupSlot) ? order.ShippingAddress : $"kl. {order.PickupSlot}")
+                                </span>
+                                <strong style="font-family:var(--font-display); font-size:15px;">@order.OrderNumber</strong>
+                                @if (order.Status == OrderStatus.Paid)
+                                {
+                                    <span class="status-pill pending">Att packa</span>
+                                }
+                                else if (order.Status == OrderStatus.Shipped)
+                                {
+                                    <span class="status-pill paid">Packad &amp; placerad</span>
+                                }
+                                else if (order.Status == OrderStatus.Completed)
+                                {
+                                    <span class="status-pill">Utlämnad</span>
+                                }
+                            </div>
+
+                            <div style="font-size:15px; font-weight:600;">@order.CustomerName</div>
+                            <div style="font-size:13px; color:var(--ink-muted); margin-bottom:6px;">
+                                <a href="tel:@order.CustomerPhone" style="text-decoration:underline;">@order.CustomerPhone</a>
+                                · @order.CustomerEmail
+                                · Betalt: <strong>@order.TotalSek kr</strong>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(order.CustomerNote))
+                            {
+                                <div style="background:#fffbeb; border:1px solid #fde68a; padding:8px 12px; border-radius:var(--radius-sm); font-size:13px; margin:8px 0;">
+                                    <strong>Kundnotering:</strong> @order.CustomerNote
+                                </div>
+                            }
+
+                            <ul class="pack-items-list">
+                                @foreach (var item in order.Items)
+                                {
+                                    var key = $"{order.Id}:{item.Id}";
+                                    var checkedItem = _checkedItems.Contains(key);
+                                    <li class="pack-item-row">
+                                        <input type="checkbox"
+                                               checked="@(isPacked || isCompleted || checkedItem)"
+                                               disabled="@(isPacked || isCompleted)"
+                                               @onchange="e => ToggleItemCheck(key, (bool)(e.Value ?? false))"
+                                               style="width:17px; height:17px; cursor:pointer;" />
+                                        <span class="pack-qty-badge">@item.Quantity &times;</span>
+                                        <div style="@((checkedItem || isPacked || isCompleted) ? "text-decoration:line-through; color:var(--ink-muted);" : "")">
+                                            <strong>@item.ProductName</strong>
+                                            @if (!string.IsNullOrWhiteSpace(item.VolumeText))
+                                            {
+                                                <span style="color:var(--ink-muted); font-size:12.5px;"> · @item.VolumeText</span>
+                                            }
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+
+                        <div class="placement-box">
+                            <div style="font-size:11px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px;">
+                                Placering i salongen
+                            </div>
+
+                            <input class="form-control"
+                                   placeholder="t.ex. Hylla 1, Kassan, Påse #3..."
+                                   value="@placementValue"
+                                   disabled="@isCompleted"
+                                   @oninput="e => SetDraftPlacement(order.Id, e.Value?.ToString() ?? string.Empty)" />
+
+                            @if (!isCompleted)
+                            {
+                                <div class="preset-chips">
+                                    @foreach (var preset in _placementPresets)
+                                    {
+                                        <button type="button" class="preset-chip" @onclick="() => SetDraftPlacement(order.Id, preset)">
+                                            @preset
+                                        </button>
+                                    }
+                                </div>
+                            }
+
+                            @if (order.Status == OrderStatus.Paid)
+                            {
+                                <button type="button" class="btn btn-primary btn-full btn-sm" @onclick="() => MarkPackedAsync(order.Id)">
+                                    Markera packad &amp; placerad
+                                </button>
+                            }
+                            else if (order.Status == OrderStatus.Shipped)
+                            {
+                                @if (order.PackedAtUtc.HasValue)
+                                {
+                                    <div style="font-size:12px; color:var(--success); margin-bottom:10px;">
+                                        Packad kl. @ConvertToSwedish(order.PackedAtUtc.Value).ToString("HH:mm")
+                                        @(!string.IsNullOrWhiteSpace(order.PlacementNote) ? $" · Plats: {order.PlacementNote}" : "")
+                                    </div>
+                                }
+
+                                <div style="display:grid; gap:8px;">
+                                    <button type="button" class="btn btn-primary btn-full btn-sm" @onclick="() => MarkHandedOutAsync(order.Id)">
+                                        Lämna ut till kund (Slutför)
+                                    </button>
+                                    <div style="display:flex; gap:8px;">
+                                        <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" @onclick="() => SavePlacementOnlyAsync(order.Id)">
+                                            Uppdatera plats
+                                        </button>
+                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => ReopenPackingAsync(order.Id)">
+                                            Ångra
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private enum QueueFilter { Today, Upcoming, AllActive, CompletedToday }
+
+    private static readonly CultureInfo SvCulture = new("sv-SE");
+    private static readonly string[] _placementPresets = ["Kassan", "Hylla 1", "Hylla 2", "Bakom disken", "Kyl / Lager"];
+
+    private List<Order> _orders = [];
+    private readonly Dictionary<Guid, string> _draftPlacements = new();
+    private readonly HashSet<string> _checkedItems = [];
+    private DateOnly _today;
+    private QueueFilter _filter = QueueFilter.AllActive;
+    private string? _toast;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _today = DateOnly.FromDateTime(PickupScheduleService.GetSwedishNow());
+        await LoadAsync();
+
+        // Default to "Idag" if there are orders for today; otherwise "Alla aktiva" so upcoming orders are immediately visible.
+        _filter = TodayActiveCount > 0 ? QueueFilter.Today : QueueFilter.AllActive;
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var relevantStatuses = new[] { OrderStatus.Paid, OrderStatus.Shipped, OrderStatus.Completed };
+        _orders = await db.Orders
+            .AsNoTracking()
+            .Include(o => o.Items)
+            .Where(o => relevantStatuses.Contains(o.Status))
+            .OrderByDescending(o => o.CreatedAtUtc)
+            .Take(200)
+            .ToListAsync();
+
+        foreach (var o in _orders)
+        {
+            if (!_draftPlacements.ContainsKey(o.Id))
+            {
+                _draftPlacements[o.Id] = o.PlacementNote;
+            }
+        }
+    }
+
+    private int TodayActiveCount => _orders.Count(o => ResolveDate(o) == _today && o.Status is OrderStatus.Paid or OrderStatus.Shipped);
+    private int UpcomingActiveCount => _orders.Count(o => ResolveDate(o) > _today && o.Status is OrderStatus.Paid or OrderStatus.Shipped);
+    private int AllActiveCount => _orders.Count(o => o.Status is OrderStatus.Paid or OrderStatus.Shipped);
+    private int CompletedRecentCount => _orders.Count(o => o.Status == OrderStatus.Completed);
+
+    private IEnumerable<Order> FilteredOrders => _filter switch
+    {
+        QueueFilter.Today => _orders.Where(o => ResolveDate(o) == _today && o.Status is OrderStatus.Paid or OrderStatus.Shipped),
+        QueueFilter.Upcoming => _orders.Where(o => ResolveDate(o) > _today && o.Status is OrderStatus.Paid or OrderStatus.Shipped),
+        QueueFilter.CompletedToday => _orders.Where(o => o.Status == OrderStatus.Completed).Take(30),
+        _ => _orders.Where(o => o.Status is OrderStatus.Paid or OrderStatus.Shipped)
+    };
+
+    private DateOnly ResolveDate(Order order) =>
+        order.PickupDate ?? DateOnly.FromDateTime(ConvertToSwedish(order.CreatedAtUtc));
+
+    private static string ResolveSlotSortKey(Order order) =>
+        string.IsNullOrWhiteSpace(order.PickupSlot) ? "99:99" : order.PickupSlot;
+
+    private string FormatDayHeading(DateOnly date)
+    {
+        var formatted = date.ToString("dddd d MMMM", SvCulture);
+        formatted = char.ToUpper(formatted[0], SvCulture) + formatted[1..];
+
+        if (date == _today) return $"Idag · {formatted}";
+        if (date == _today.AddDays(1)) return $"Imorgon · {formatted}";
+        if (date < _today) return $"Tidigare dag · {formatted}";
+        return formatted;
+    }
+
+    private string GetDraftPlacement(Order order) =>
+        _draftPlacements.TryGetValue(order.Id, out var val) ? val : order.PlacementNote;
+
+    private void SetDraftPlacement(Guid orderId, string value) =>
+        _draftPlacements[orderId] = value;
+
+    private void ToggleItemCheck(string key, bool isChecked)
+    {
+        if (isChecked) _checkedItems.Add(key);
+        else _checkedItems.Remove(key);
+    }
+
+    private async Task MarkPackedAsync(Guid orderId)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var order = await db.Orders.FindAsync(orderId);
+        if (order is null) return;
+
+        order.Status = OrderStatus.Shipped;
+        order.PackedAtUtc = DateTime.UtcNow;
+        order.PlacementNote = (_draftPlacements.GetValueOrDefault(orderId) ?? string.Empty).Trim();
+        await db.SaveChangesAsync();
+
+        _toast = $"Order {order.OrderNumber} markerad som packad{(string.IsNullOrWhiteSpace(order.PlacementNote) ? "" : $" ({order.PlacementNote})")}.";
+        await LoadAsync();
+    }
+
+    private async Task SavePlacementOnlyAsync(Guid orderId)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var order = await db.Orders.FindAsync(orderId);
+        if (order is null) return;
+
+        order.PlacementNote = (_draftPlacements.GetValueOrDefault(orderId) ?? string.Empty).Trim();
+        await db.SaveChangesAsync();
+
+        _toast = $"Placering uppdaterad för {order.OrderNumber}.";
+        await LoadAsync();
+    }
+
+    private async Task MarkHandedOutAsync(Guid orderId)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var order = await db.Orders.FindAsync(orderId);
+        if (order is null) return;
+
+        order.Status = OrderStatus.Completed;
+        await db.SaveChangesAsync();
+
+        _toast = $"Order {order.OrderNumber} har markerats som utlämnad till kund.";
+        await LoadAsync();
+    }
+
+    private async Task ReopenPackingAsync(Guid orderId)
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var order = await db.Orders.FindAsync(orderId);
+        if (order is null) return;
+
+        order.Status = OrderStatus.Paid;
+        order.PackedAtUtc = null;
+        await db.SaveChangesAsync();
+
+        _toast = $"Order {order.OrderNumber} flyttades tillbaka till Att packa.";
+        await LoadAsync();
+    }
+
+    private static DateTime ConvertToSwedish(DateTime utc)
+    {
+        foreach (var tzId in new[] { "Europe/Stockholm", "W. Europe Standard Time" })
+        {
+            try
+            {
+                return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById(tzId));
+            }
+            catch { }
+        }
+        return utc.AddHours(1);
+    }
+}

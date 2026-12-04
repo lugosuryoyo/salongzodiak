@@ -187,10 +187,14 @@
         _selectedSlot = slot;
         if (_selectedDay is null || string.IsNullOrWhiteSpace(slot))
         {
+            _form.PickupDate = null;
+            _form.PickupSlot = string.Empty;
             _form.PickupSlotSummary = string.Empty;
             return;
         }
 
+        _form.PickupDate = _selectedDay.Date;
+        _form.PickupSlot = slot;
         var fullDate = _selectedDay.Date.ToString("dddd d MMMM", SvCulture);
         fullDate = char.ToUpper(fullDate[0], SvCulture) + fullDate[1..];
         _form.PickupSlotSummary = $"{fullDate} kl. {slot}";

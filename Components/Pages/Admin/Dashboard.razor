@@ -45,7 +45,10 @@
 <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
         <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0;">Senaste beställningar</h2>
-        <a href="/admin/bestallningar" class="section-link">Alla beställningar</a>
+        <div style="display:flex; gap:18px; align-items:center;">
+            <a href="/admin/packlista" class="btn btn-primary btn-sm">Dagens &amp; framtida packlista</a>
+            <a href="/admin/bestallningar" class="section-link">Alla beställningar</a>
+        </div>
     </div>
 
     @if (_recentOrders.Count == 0)

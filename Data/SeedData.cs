@@ -15,6 +15,7 @@ public static class SeedData
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AdminUser>>();
 
         await db.Database.EnsureCreatedAsync();
+        await EnsureOrderPackingColumnsAsync(db);
 
         var existingSite = await db.SiteContents.FirstOrDefaultAsync();
         if (existingSite is null)
@@ -205,6 +206,44 @@ public static class SeedData
                 }
             );
             await db.SaveChangesAsync();
+        }
+    }
+
+    private static async Task EnsureOrderPackingColumnsAsync(AppDbContext db)
+    {
+        var provider = db.Database.ProviderName ?? string.Empty;
+        if (provider.Contains("Npgsql", StringComparison.OrdinalIgnoreCase))
+        {
+            await db.Database.ExecuteSqlRawAsync("""
+                ALTER TABLE "Orders" ADD COLUMN IF NOT EXISTS "PickupDate" date NULL;
+                ALTER TABLE "Orders" ADD COLUMN IF NOT EXISTS "PickupSlot" character varying(40) NOT NULL DEFAULT '';
+                ALTER TABLE "Orders" ADD COLUMN IF NOT EXISTS "PlacementNote" character varying(120) NOT NULL DEFAULT '';
+                ALTER TABLE "Orders" ADD COLUMN IF NOT EXISTS "PackedAtUtc" timestamp with time zone NULL;
+                """);
+            return;
+        }
+
+        if (provider.Contains("Sqlite", StringComparison.OrdinalIgnoreCase))
+        {
+            var statements = new[]
+            {
+                "ALTER TABLE \"Orders\" ADD COLUMN \"PickupDate\" TEXT NULL;",
+                "ALTER TABLE \"Orders\" ADD COLUMN \"PickupSlot\" TEXT NOT NULL DEFAULT '';",
+                "ALTER TABLE \"Orders\" ADD COLUMN \"PlacementNote\" TEXT NOT NULL DEFAULT '';",
+                "ALTER TABLE \"Orders\" ADD COLUMN \"PackedAtUtc\" TEXT NULL;"
+            };
+
+            foreach (var sql in statements)
+            {
+                try
+                {
+                    await db.Database.ExecuteSqlRawAsync(sql);
+                }
+                catch
+                {
+                    // Column already exists in SQLite
+                }
+            }
         }
     }
 }

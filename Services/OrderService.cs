@@ -9,6 +9,8 @@ public class CheckoutFormModel
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerEmail { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
+    public DateOnly? PickupDate { get; set; }
+    public string PickupSlot { get; set; } = string.Empty;
     public string PickupSlotSummary { get; set; } = string.Empty;
     public string CustomerNote { get; set; } = string.Empty;
 }
@@ -76,6 +78,8 @@ public class OrderService(
             CustomerEmail = form.CustomerEmail.Trim(),
             CustomerPhone = form.CustomerPhone.Trim(),
             ShippingAddress = $"Upphämtning: {form.PickupSlotSummary.Trim()}",
+            PickupDate = form.PickupDate,
+            PickupSlot = form.PickupSlot.Trim(),
             PostalCode = "702 11",
             City = "Vågengallerian, Örebro",
             CustomerNote = form.CustomerNote.Trim(),
