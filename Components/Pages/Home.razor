@@ -1,7 +1,7 @@
 @page "/"
 @inject IDbContextFactory<AppDbContext> DbFactory
 
-<PageTitle>Zodiak Hair &amp; Shop — Professionell hårvård &amp; Salong i Örebro</PageTitle>
+<PageTitle>Zodiak Hair &amp; Shop — Frisörsalong &amp; Hårvård i Örebro</PageTitle>
 
 <section class="hero">
     <div class="container hero-grid">
@@ -13,26 +13,25 @@
                 <a href="/butik" class="btn btn-primary">@_content.HeroCtaText</a>
                 <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="btn btn-outline">Boka tid på Bokadirekt</a>
             </div>
+
+            <div class="hero-trust-row">
+                <div class="hero-trust-item">
+                    <strong>&#9733; 4,7 / 5</strong> · 2 290+ omdömen på Bokadirekt
+                </div>
+                <div class="hero-trust-item">
+                    <strong>0 kr</strong> · Hämta i salong
+                </div>
+                <div class="hero-trust-item">
+                    <strong>Drop-in</strong> &amp; tidsbokning
+                </div>
+            </div>
         </div>
 
-        <div class="hero-card">
-            <img src="/images/zodiak-logo.svg" alt="Zodiak Hair &amp; Shop" class="hero-card-logo" />
-            <p style="font-size:14px; color:var(--ink-soft); margin:0;">
-                Salongsutvald hårvård — handla online med snabb leverans eller hämta kostnadsfritt i vår salong på Nygatan 32.
-            </p>
-            <div class="hero-card-meta">
-                <div>
-                    <div class="hero-stat-value">0 kr</div>
-                    <div class="hero-stat-label">Hämta i salong</div>
-                </div>
-                <div>
-                    <div class="hero-stat-value">@_content.FreeShippingThresholdSek kr</div>
-                    <div class="hero-stat-label">Fri frakt från</div>
-                </div>
-                <div>
-                    <div class="hero-stat-value">Stripe</div>
-                    <div class="hero-stat-label">Trygg betalning</div>
-                </div>
+        <div class="hero-visual">
+            <img src="/images/salon/zodiak-1.jpg" alt="Zodiak Hair &amp; Shop i Vågengallerian, Örebro" />
+            <div class="hero-visual-badge">
+                <span style="text-transform:uppercase; letter-spacing:0.12em;">Nygatan 32 · Vågengallerian</span>
+                <span style="color:var(--accent); font-weight:600;">Salong &amp; Butik</span>
             </div>
         </div>
     </div>
@@ -95,10 +94,7 @@
                             }
                             else
                             {
-                                <div class="campaign-discount-pill">
-                                    <strong>0 kr</strong>
-                                    <span>I salong</span>
-                                </div>
+                                <img src="/images/salon/salon-interior.jpg" alt="Hämta i salongen på Zodiak Hair &amp; Shop" />
                             }
                         </div>
                     </article>
@@ -127,39 +123,106 @@
     </div>
 </section>
 
-<section class="section" id="om-salongen">
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="eyebrow">Hantverk &amp; Inspiration</span>
+                <h2 class="section-title">Från stolarna på Zodiak</h2>
+            </div>
+            <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="section-link">Boka behandling</a>
+        </div>
+
+        <div class="lookbook-grid">
+            <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="lookbook-card">
+                <div class="lookbook-img-wrap">
+                    <img src="/images/salon/hair-blonde.jpg" alt="Nordisk blond &amp; Balayage" loading="lazy" />
+                </div>
+                <div>
+                    <div class="lookbook-caption">Nordisk blond &amp; Slingor</div>
+                    <div class="lookbook-sub">Skräddarsydd nyansering &amp; glans</div>
+                </div>
+            </a>
+
+            <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="lookbook-card">
+                <div class="lookbook-img-wrap">
+                    <img src="/images/salon/hair-copper.jpg" alt="Varm koppar &amp; Balayage" loading="lazy" />
+                </div>
+                <div>
+                    <div class="lookbook-caption">Varm koppar &amp; Lyster</div>
+                    <div class="lookbook-sub">Mjuka övergångar &amp; styling</div>
+                </div>
+            </a>
+
+            <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="lookbook-card">
+                <div class="lookbook-img-wrap">
+                    <img src="/images/salon/hair-auburn.jpg" alt="Djup färg &amp; Vård" loading="lazy" />
+                </div>
+                <div>
+                    <div class="lookbook-caption">Färg &amp; Intensivkur</div>
+                    <div class="lookbook-sub">Hållbara pigment med salongsvård</div>
+                </div>
+            </a>
+
+            <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="lookbook-card">
+                <div class="lookbook-img-wrap">
+                    <img src="/images/salon/hair-editorial.jpg" alt="Kreativ färg &amp; Klippning" loading="lazy" />
+                </div>
+                <div>
+                    <div class="lookbook-caption">Kreativ färg &amp; Form</div>
+                    <div class="lookbook-sub">Personlig rådgivning av våra frisörer</div>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="section section-soft" id="om-salongen">
     <div class="container salon-grid">
-        <div>
-            <span class="eyebrow">Vår salong</span>
-            <h2 class="section-title" style="margin-bottom:20px;">@_content.AboutTitle</h2>
-            <p style="color:var(--ink-soft); margin-bottom:28px; max-width:520px;">
-                @_content.AboutText
-            </p>
-            <div class="hero-actions">
-                <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="btn btn-primary">Boka tid online</a>
-                <a href="/butik" class="btn btn-outline">Till webbshopen</a>
+        <div class="salon-visual-stack">
+            <div class="salon-photo-main">
+                <img src="/images/salon/salon-interior.jpg" alt="Inuti Zodiak Hair &amp; Shop i Vågengallerian" loading="lazy" />
+            </div>
+            <div class="salon-fika-row">
+                <img src="/images/salon/salon-coffee.jpg" alt="Kaffe och fika på Zodiak Hair &amp; Shop" loading="lazy" />
+                <div>
+                    <div style="font-family:var(--font-display); font-size:14px; font-weight:500; margin-bottom:4px;">En stund för dig</div>
+                    <p style="font-size:13px; color:var(--ink-soft); margin:0;">
+                        Lutad tillbaka i frisörstolen med en nybryggd kaffe — vi tar hand om ditt hår från konsultation till rätt produkter hemma.
+                    </p>
+                </div>
             </div>
         </div>
 
-        <div class="salon-details-card">
-            <div class="info-row">
-                <div class="info-label">Adress</div>
-                <div>@_content.SalonAddress</div>
-            </div>
-            <div class="info-row">
-                <div class="info-label">Öppettider</div>
-                <div>@_content.OpeningHours</div>
-            </div>
-            <div class="info-row">
-                <div class="info-label">Telefon</div>
-                <div>@_content.SalonPhone</div>
-            </div>
-            <div class="info-row">
-                <div class="info-label">Tidsbokning &amp; Drop-in</div>
-                <div>
-                    Välkommen på drop-in eller boka enkelt via
-                    <a href="@_content.BookingUrl" target="_blank" rel="noopener" style="text-decoration:underline;">Bokadirekt</a>.
+        <div>
+            <span class="eyebrow">Salong &amp; Butik i Örebro</span>
+            <h2 class="section-title" style="margin-bottom:16px;">@_content.AboutTitle</h2>
+            <p style="color:var(--ink-soft); margin-bottom:24px;">
+                @_content.AboutText
+            </p>
+
+            <div class="salon-details-card" style="margin-bottom:24px; padding:24px 28px;">
+                <div class="info-row">
+                    <div class="info-label">Adress</div>
+                    <div>@_content.SalonAddress</div>
                 </div>
+                <div class="info-row">
+                    <div class="info-label">Öppettider</div>
+                    <div>@_content.OpeningHours</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Telefon</div>
+                    <div>@_content.SalonPhone</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Kundbetyg</div>
+                    <div><strong>&#9733; 4,7 av 5</strong> baserat på över 2 290 omdömen på <a href="@_content.BookingUrl" target="_blank" rel="noopener" style="text-decoration:underline;">Bokadirekt</a></div>
+                </div>
+            </div>
+
+            <div class="hero-actions">
+                <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="btn btn-primary">Boka tid online</a>
+                <a href="/butik" class="btn btn-outline">Handla produkter</a>
             </div>
         </div>
     </div>
