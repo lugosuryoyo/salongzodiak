@@ -98,4 +98,19 @@ public class StripeCheckoutService(IOptions<StripeOptions> options)
         var service = new SessionService(new StripeClient(_options.SecretKey));
         return await service.CreateAsync(createOptions, requestOptions, cancellationToken);
     }
+
+    public async Task<Session?> GetSessionAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_options.SecretKey) || string.IsNullOrWhiteSpace(sessionId))
+        {
+            return null;
+        }
+
+        var requestOptions = !string.IsNullOrWhiteSpace(_options.ConnectedAccountId)
+            ? new RequestOptions { StripeAccount = _options.ConnectedAccountId }
+            : null;
+
+        var service = new SessionService(new StripeClient(_options.SecretKey));
+        return await service.GetAsync(sessionId, options: null, requestOptions: requestOptions, cancellationToken: cancellationToken);
+    }
 }

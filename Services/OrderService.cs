@@ -111,6 +111,53 @@ public class OrderService(
         }
     }
 
+    public async Task<Order?> GetAndVerifyOrderAsync(string orderNumber, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        var order = await db.Orders
+            .Include(o => o.Items)
+            .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber, cancellationToken);
+
+        if (order is null)
+        {
+            return null;
+        }
+
+        if (order.Status == OrderStatus.PendingPayment &&
+            !string.IsNullOrWhiteSpace(order.StripeSessionId) &&
+            stripeCheckoutService.IsConfigured)
+        {
+            try
+            {
+                var session = await stripeCheckoutService.GetSessionAsync(order.StripeSessionId, cancellationToken);
+                if (session is not null && string.Equals(session.PaymentStatus, "paid", StringComparison.OrdinalIgnoreCase))
+                {
+                    order.Status = OrderStatus.Paid;
+                    order.PaidAtUtc = DateTime.UtcNow;
+                    order.StripePaymentIntentId ??= session.PaymentIntentId;
+
+                    var productIds = order.Items.Where(i => i.ProductId.HasValue).Select(i => i.ProductId!.Value).Distinct().ToList();
+                    var products = await db.Products.Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, cancellationToken);
+                    foreach (var item in order.Items)
+                    {
+                        if (item.ProductId.HasValue && products.TryGetValue(item.ProductId.Value, out var product))
+                        {
+                            product.StockQuantity = Math.Max(0, product.StockQuantity - item.Quantity);
+                        }
+                    }
+
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+            }
+            catch
+            {
+                // Ignore transient verification errors; webhook remains backup
+            }
+        }
+
+        return order;
+    }
+
     private static string GenerateOrderNumber()
     {
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(2));

@@ -1,6 +1,6 @@
 @page "/order/tack/{OrderNumber}"
 @page "/order/avbruten/{OrderNumber}"
-@inject IDbContextFactory<AppDbContext> DbFactory
+@inject OrderService OrderService
 @inject CartStateService Cart
 @inject NavigationManager Navigation
 
@@ -76,10 +76,6 @@
             Cart.Clear();
         }
 
-        await using var db = await DbFactory.CreateDbContextAsync();
-        _order = await db.Orders
-            .AsNoTracking()
-            .Include(o => o.Items)
-            .FirstOrDefaultAsync(o => o.OrderNumber == OrderNumber);
+        _order = await OrderService.GetAndVerifyOrderAsync(OrderNumber);
     }
 }
