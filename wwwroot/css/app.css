@@ -471,33 +471,186 @@ button, input, select, textarea {
   object-fit: cover;
 }
 
-.team-card-footer {
+.team-card-body {
+  padding: 16px 18px 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.team-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
+  gap: 8px;
 }
 
 .team-card-name {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.team-card-cta {
+.team-rating-pill {
   font-size: 12px;
-  color: var(--ink-soft);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transition: color 0.15s ease;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  padding: 3px 9px;
+  border-radius: 999px;
 }
 
-.team-card:hover .team-card-cta {
+.team-specialty {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.team-card-cta {
+  margin-top: auto;
+  font-size: 12px;
   color: var(--ink);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* Reviews / Omdömen Section */
+.reviews-layout {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.rating-summary-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 36px 32px;
+  box-shadow: var(--shadow-sm);
+}
+
+.rating-big-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.rating-big-score {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.rating-big-score small {
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.stars-gold {
+  color: #d4a017;
+  letter-spacing: 2px;
+  font-size: 18px;
+}
+
+.rating-bars {
+  display: grid;
+  gap: 10px;
+  margin: 24px 0 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.rating-bar-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 52px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.rating-bar-track {
+  height: 7px;
+  background: var(--bg-stone);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.rating-bar-fill {
+  height: 100%;
+  background: var(--ink);
+  border-radius: 999px;
+}
+
+.rating-bar-count {
+  text-align: right;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.reviews-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.review-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.review-card.wide {
+  grid-column: 1 / -1;
+}
+
+.review-author-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: var(--bg-stone);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 13px;
   font-weight: 600;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.review-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.review-quote {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--ink);
 }
 
 /* Booking Feature Split */
@@ -1289,7 +1442,8 @@ button, input, select, textarea {
   .product-detail-grid,
   .salon-grid,
   .checkout-grid,
-  .footer-grid {
+  .footer-grid,
+  .reviews-layout {
     grid-template-columns: 1fr;
   }
 
@@ -1322,7 +1476,8 @@ button, input, select, textarea {
   .lookbook-grid,
   .form-grid,
   .delivery-options,
-  .salon-fika-row {
+  .salon-fika-row,
+  .reviews-cards-grid {
     grid-template-columns: 1fr;
   }
 

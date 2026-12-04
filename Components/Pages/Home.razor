@@ -194,9 +194,13 @@
                     <div class="team-photo-wrap">
                         <img src="@stylist.ImageUrl" alt="@stylist.Name — Frisör på Zodiak Hair &amp; Shop" loading="lazy" />
                     </div>
-                    <div class="team-card-footer">
-                        <span class="team-card-name">@stylist.Name</span>
-                        <span class="team-card-cta">Boka tid &rarr;</span>
+                    <div class="team-card-body">
+                        <div class="team-card-top">
+                            <span class="team-card-name">@stylist.Name</span>
+                            <span class="team-rating-pill">&#9733; @stylist.Rating (@stylist.ReviewCount)</span>
+                        </div>
+                        <div class="team-specialty">@stylist.Specialty</div>
+                        <div class="team-card-cta">Boka tid hos @stylist.Name &rarr;</div>
                     </div>
                 </a>
             }
@@ -232,7 +236,67 @@
     </div>
 </section>
 
-<section class="section" id="om-salongen">
+<section class="section" id="omdomen">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="eyebrow">Verifierade kundomdömen · Bokadirekt</span>
+                <h2 class="section-title">Vad våra kunder säger</h2>
+            </div>
+            <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="section-link">Alla 2 291 omdömen</a>
+        </div>
+
+        <div class="reviews-layout">
+            <div class="rating-summary-card">
+                <div class="rating-big-row">
+                    <div class="rating-big-score">4,7 <small>av 5</small></div>
+                    <div class="stars-gold" aria-label="4,7 av 5 stjärnor">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                </div>
+                <div style="font-size:13px; color:var(--ink-muted);">
+                    Baserat på <strong>2 291 verifierade omdömen</strong> på Bokadirekt
+                </div>
+
+                <div class="rating-bars">
+                    @foreach (var bar in _ratingBars)
+                    {
+                        <div class="rating-bar-row">
+                            <span>@bar.Stars &#9733;</span>
+                            <div class="rating-bar-track">
+                                <div class="rating-bar-fill" style="width:@(bar.Percent)%;"></div>
+                            </div>
+                            <span class="rating-bar-count">@bar.CountLabel</span>
+                        </div>
+                    }
+                </div>
+
+                <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="btn btn-outline btn-full btn-sm">
+                    Läs fler omdömen &amp; boka tid
+                </a>
+            </div>
+
+            <div class="reviews-cards-grid">
+                @foreach (var r in _reviews)
+                {
+                    <article class="review-card @(r.IsWide ? "wide" : "")">
+                        <div class="review-author-row">
+                            <div class="review-avatar">@r.Initials</div>
+                            <div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span class="stars-gold" style="font-size:14px;">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                                    <span style="font-size:12px; font-weight:500;">till @r.Stylist</span>
+                                </div>
+                                <div class="review-meta">Verifierad kund via Bokadirekt</div>
+                            </div>
+                        </div>
+                        <p class="review-quote">&ldquo;@r.Text&rdquo;</p>
+                    </article>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section-soft" id="om-salongen">
     <div class="container salon-grid">
         <div class="salon-visual-stack">
             <div class="salon-photo-main">
@@ -284,16 +348,49 @@
 </section>
 
 @code {
-    private record StylistCard(string Name, string ImageUrl);
+    private record StylistCard(string Name, string ImageUrl, string Rating, int ReviewCount, string Specialty);
+    private record RatingBar(int Stars, int Percent, string CountLabel);
+    private record CustomerReview(string Initials, string Stylist, string Text, bool IsWide = false);
 
     private static readonly StylistCard[] _stylists =
     [
-        new("Saga", "/images/team/saga.jpg"),
-        new("Yasmine", "/images/team/yasmine.jpg"),
-        new("Emma", "/images/team/emma.jpg"),
-        new("Bella", "/images/team/bella.jpg"),
-        new("Ellen", "/images/team/ellen.jpg"),
-        new("Sandra", "/images/team/sandra.jpg")
+        new("Saga", "/images/team/saga.jpg", "4,8", 673, "Mästarbrev · Korta herr- & damfrisyrer"),
+        new("Yasmine", "/images/team/yasmine.jpg", "4,6", 274, "Färgbehandlingar & Rätt nyans"),
+        new("Emma", "/images/team/emma.jpg", "4,8", 386, "Gesällbrev · Folieslingor & Styling"),
+        new("Bella", "/images/team/bella.jpg", "4,7", 166, "Klippning & Personlig styling"),
+        new("Ellen", "/images/team/ellen.jpg", "4,7", 123, "Damklippning & Form"),
+        new("Sandra", "/images/team/sandra.jpg", "4,7", 473, "Gesällbrev · Slingor & Färg")
+    ];
+
+    private static readonly RatingBar[] _ratingBars =
+    [
+        new(5, 80, "1 827"),
+        new(4, 16, "367"),
+        new(3, 3, "56"),
+        new(2, 1, "25"),
+        new(1, 1, "16")
+    ];
+
+    private static readonly CustomerReview[] _reviews =
+    [
+        new(
+            "J.K.",
+            "Saga",
+            "Saga är en mycket duktig och vänlig tjej. Vi diskuterade frisyren tillsammans och hon klippte en kort frisyr där hon fick fram mina naturliga lockar, precis som jag ville ha det. Jag kände mig trygg och omhändertagen, hela salongen var vänlig och tillmötesgående.",
+            IsWide: true),
+        new(
+            "S.F.",
+            "Saga",
+            "Trevlig och riktigt duktig. Blev över förväntningarna."),
+        new(
+            "M.H.",
+            "Sandra",
+            "Supertrevlig och jätteduktig frisör som gör det lilla extra! Rekommenderar."),
+        new(
+            "J.W.",
+            "Saga",
+            "Saga är alltid bra! Rekommenderas varmt!",
+            IsWide: true)
     ];
 
     private SiteContent _content = new();
