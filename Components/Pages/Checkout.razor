@@ -1,6 +1,8 @@
 @page "/kassa"
+@using System.Globalization
 @inject CartStateService Cart
 @inject OrderService OrderService
+@inject PickupScheduleService PickupSchedule
 @inject IDbContextFactory<AppDbContext> DbFactory
 @inject NavigationManager Navigation
 
@@ -8,8 +10,8 @@
 
 <section class="section" style="padding-top:44px;">
     <div class="container">
-        <span class="eyebrow">Säker betalning med Stripe</span>
-        <h1 class="section-title" style="margin-bottom:32px;">Kassa</h1>
+        <span class="eyebrow">Click &amp; Collect · Säker betalning med Stripe</span>
+        <h1 class="section-title" style="margin-bottom:32px;">Kassa — Hämta i salong</h1>
 
         @if (Cart.Items.Count == 0)
         {
@@ -27,28 +29,60 @@
                         <div class="alert alert-error">@_errorMessage</div>
                     }
 
-                    <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 18px;">
-                        1. Leveranssätt
-                    </h2>
-
-                    <div class="delivery-options">
-                        <button type="button"
-                                class="delivery-option @(_form.DeliveryMethod == DeliveryMethod.Shipping ? "selected" : "")"
-                                @onclick="() => _form.DeliveryMethod = DeliveryMethod.Shipping">
-                            <div style="font-weight:600; margin-bottom:4px;">Frakt (@(ShippingCost == 0 ? "Fri frakt" : $"{ShippingCost} kr"))</div>
-                            <div style="font-size:13px; color:var(--ink-muted);">1–3 vardagar. Fri frakt över @_content.FreeShippingThresholdSek kr.</div>
-                        </button>
-
-                        <button type="button"
-                                class="delivery-option @(_form.DeliveryMethod == DeliveryMethod.Pickup ? "selected" : "")"
-                                @onclick="() => _form.DeliveryMethod = DeliveryMethod.Pickup">
-                            <div style="font-weight:600; margin-bottom:4px;">Hämta i salong (0 kr)</div>
-                            <div style="font-size:13px; color:var(--ink-muted);">Nygatan 32, Vågengallerian, Örebro.</div>
-                        </button>
+                    <div style="background:var(--bg-soft); border:1px solid var(--border); padding:16px 18px; border-radius:var(--radius-sm); margin-bottom:24px;">
+                        <div style="font-size:11px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-muted); margin-bottom:4px;">
+                            Upphämtningsplats · Alltid 0 kr
+                        </div>
+                        <div style="font-weight:500;">Zodiak Hair &amp; Shop — @_content.SalonAddress</div>
+                        <div style="font-size:13px; color:var(--ink-muted); margin-top:2px;">Öppettider: @_content.OpeningHours</div>
                     </div>
 
-                    <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 18px;">
-                        2. Dina uppgifter
+                    <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 14px;">
+                        1. Välj dag för upphämtning
+                    </h2>
+
+                    @if (_pickupDays.Count == 0)
+                    {
+                        <div class="alert alert-error">Inga valbara upphämtningstider hittades utifrån angivna öppettider.</div>
+                    }
+                    else
+                    {
+                        <div class="pickup-days-grid">
+                            @foreach (var day in _pickupDays)
+                            {
+                                var isSelected = _selectedDay?.Date == day.Date;
+                                <button type="button"
+                                        class="pickup-day-btn @(isSelected ? "selected" : "")"
+                                        @onclick="() => SelectDay(day)">
+                                    <div class="pickup-day-title">@day.DayLabel</div>
+                                    <div class="pickup-day-sub">@day.SubLabel</div>
+                                    <div class="pickup-day-hours">Öppet @day.HoursLabel</div>
+                                </button>
+                            }
+                        </div>
+
+                        @if (_selectedDay is not null)
+                        {
+                            <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 12px;">
+                                2. Välj tid (@_selectedDay.DayLabel.ToLowerInvariant() @_selectedDay.SubLabel)
+                            </h2>
+
+                            <div class="pickup-slots-grid">
+                                @foreach (var slot in _selectedDay.TimeSlots)
+                                {
+                                    var active = _selectedSlot == slot;
+                                    <button type="button"
+                                            class="pickup-slot-btn @(active ? "selected" : "")"
+                                            @onclick="() => SetSlot(slot)">
+                                        kl. @slot
+                                    </button>
+                                }
+                            </div>
+                        }
+                    }
+
+                    <h2 style="font-family:var(--font-display); font-size:18px; font-weight:500; margin:0 0 16px;">
+                        3. Dina kontaktuppgifter
                     </h2>
 
                     <EditForm Model="_form" OnValidSubmit="SubmitOrderAsync">
@@ -64,27 +98,9 @@
                             </div>
 
                             <div class="form-group">
-                                <label>Telefon *</label>
+                                <label>Mobilnummer *</label>
                                 <InputText class="form-control" @bind-Value="_form.CustomerPhone" required />
                             </div>
-
-                            @if (_form.DeliveryMethod == DeliveryMethod.Shipping)
-                            {
-                                <div class="form-group full">
-                                    <label>Gatuadress *</label>
-                                    <InputText class="form-control" @bind-Value="_form.ShippingAddress" required />
-                                </div>
-
-                                <div class="form-group">
-                                    <label>Postnummer *</label>
-                                    <InputText class="form-control" @bind-Value="_form.PostalCode" required />
-                                </div>
-
-                                <div class="form-group">
-                                    <label>Ort *</label>
-                                    <InputText class="form-control" @bind-Value="_form.City" required />
-                                </div>
-                            }
 
                             <div class="form-group full">
                                 <label>Meddelande till salongen (valfritt)</label>
@@ -92,8 +108,8 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary btn-full" disabled="@_isSubmitting" style="margin-top:8px;">
-                            @(_isSubmitting ? "Förbereder Stripe-betalning..." : $"Betala {TotalSek} kr med Stripe")
+                        <button type="submit" class="btn btn-primary btn-full" disabled="@(_isSubmitting || string.IsNullOrWhiteSpace(_form.PickupSlotSummary))" style="margin-top:8px;">
+                            @(_isSubmitting ? "Förbereder Stripe-betalning..." : $"Betala {Cart.SubtotalSek} kr & boka upphämtning")
                         </button>
                     </EditForm>
                 </div>
@@ -114,18 +130,21 @@
                         </div>
                     }
 
-                    <div style="padding-top:16px; display:grid; gap:8px; font-size:14px;">
+                    <div style="padding-top:16px; display:grid; gap:10px; font-size:14px;">
                         <div style="display:flex; justify-content:space-between; color:var(--ink-soft);">
-                            <span>Delsumma</span>
-                            <span>@Cart.SubtotalSek kr</span>
+                            <span>Upphämtning i salong</span>
+                            <strong>0 kr</strong>
                         </div>
-                        <div style="display:flex; justify-content:space-between; color:var(--ink-soft);">
-                            <span>Frakt</span>
-                            <span>@(EffectiveShippingSek == 0 ? "0 kr" : $"{EffectiveShippingSek} kr")</span>
-                        </div>
+                        @if (!string.IsNullOrWhiteSpace(_form.PickupSlotSummary))
+                        {
+                            <div style="background:var(--bg-soft); border:1px solid var(--border); padding:10px 12px; font-size:13px;">
+                                <span style="color:var(--ink-muted); display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.08em;">Vald hämtningstid</span>
+                                <strong>@_form.PickupSlotSummary</strong>
+                            </div>
+                        }
                         <div style="display:flex; justify-content:space-between; padding-top:12px; border-top:1px solid var(--border); font-family:var(--font-display); font-size:18px; font-weight:600;">
                             <span>Att betala</span>
-                            <span>@TotalSek kr</span>
+                            <span>@Cart.SubtotalSek kr</span>
                         </div>
                     </div>
                 </div>
@@ -135,19 +154,46 @@
 </section>
 
 @code {
+    private static readonly CultureInfo SvCulture = new("sv-SE");
     private readonly CheckoutFormModel _form = new();
     private SiteContent _content = new();
+    private IReadOnlyList<PickupDayOption> _pickupDays = [];
+    private PickupDayOption? _selectedDay;
+    private string _selectedSlot = string.Empty;
     private bool _isSubmitting;
     private string? _errorMessage;
-
-    private int ShippingCost => Cart.SubtotalSek >= _content.FreeShippingThresholdSek ? 0 : _content.ShippingFeeSek;
-    private int EffectiveShippingSek => _form.DeliveryMethod == DeliveryMethod.Pickup ? 0 : ShippingCost;
-    private int TotalSek => Cart.SubtotalSek + EffectiveShippingSek;
 
     protected override async Task OnInitializedAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
         _content = await db.SiteContents.AsNoTracking().FirstOrDefaultAsync() ?? new SiteContent();
+
+        _pickupDays = PickupSchedule.GetAvailablePickupDays(_content.OpeningHours, daysAhead: 7);
+        if (_pickupDays.Count > 0)
+        {
+            SelectDay(_pickupDays[0]);
+        }
+    }
+
+    private void SelectDay(PickupDayOption day)
+    {
+        _selectedDay = day;
+        var slot = day.TimeSlots.Contains(_selectedSlot) ? _selectedSlot : day.TimeSlots.FirstOrDefault() ?? string.Empty;
+        SetSlot(slot);
+    }
+
+    private void SetSlot(string slot)
+    {
+        _selectedSlot = slot;
+        if (_selectedDay is null || string.IsNullOrWhiteSpace(slot))
+        {
+            _form.PickupSlotSummary = string.Empty;
+            return;
+        }
+
+        var fullDate = _selectedDay.Date.ToString("dddd d MMMM", SvCulture);
+        fullDate = char.ToUpper(fullDate[0], SvCulture) + fullDate[1..];
+        _form.PickupSlotSummary = $"{fullDate} kl. {slot}";
     }
 
     private async Task SubmitOrderAsync()

@@ -121,7 +121,7 @@ public class SiteContent
     public int Id { get; set; } = 1;
 
     [MaxLength(220)]
-    public string AnnouncementBarText { get; set; } = "Fri frakt över 499 kr · Hämta kostnadsfritt i Vågengallerian, Örebro";
+    public string AnnouncementBarText { get; set; } = "Beställ online & hämta i salongen (0 kr) · Vågengallerian, Nygatan 32 i Örebro";
 
     [MaxLength(180)]
     public string HeroTitle { get; set; } = "Professionell hårvård, utvald av våra frisörer.";
@@ -147,7 +147,7 @@ public class SiteContent
     public string SalonEmail { get; set; } = "zodiakhairteam@gmail.com";
 
     [MaxLength(300)]
-    public string OpeningHours { get; set; } = "Mån–Fre 09:00–18:00 · Lör 09:00–15:00 · Sön Stängt";
+    public string OpeningHours { get; set; } = "Mån–Fre 10:00–18:00 · Lör 10:00–16:00 · Sön 12:00–16:00";
 
     [MaxLength(300)]
     public string BookingUrl { get; set; } = "https://www.bokadirekt.se/places/zodiak-38638";

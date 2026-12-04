@@ -59,7 +59,7 @@
                 <tr>
                     <th>Ordernr</th>
                     <th>Kund</th>
-                    <th>Leverans</th>
+                    <th>Upphämtning</th>
                     <th>Status</th>
                     <th>Totalt</th>
                     <th>Datum</th>
@@ -71,7 +71,7 @@
                     <tr>
                         <td><strong>@o.OrderNumber</strong></td>
                         <td>@o.CustomerName</td>
-                        <td>@(o.DeliveryMethod == DeliveryMethod.Pickup ? "Hämta i salong" : "Frakt")</td>
+                        <td>@o.ShippingAddress</td>
                         <td><span class="status-pill @GetStatusClass(o.Status)">@o.Status</span></td>
                         <td>@o.TotalSek kr</td>
                         <td>@o.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>

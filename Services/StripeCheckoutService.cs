@@ -72,7 +72,8 @@ public class StripeCheckoutService(IOptions<StripeOptions> options)
             Metadata = new Dictionary<string, string>
             {
                 ["orderId"] = order.Id.ToString(),
-                ["orderNumber"] = order.OrderNumber
+                ["orderNumber"] = order.OrderNumber,
+                ["pickup"] = order.ShippingAddress
             }
         };
 

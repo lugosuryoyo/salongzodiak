@@ -9,10 +9,7 @@ public class CheckoutFormModel
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerEmail { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
-    public DeliveryMethod DeliveryMethod { get; set; } = DeliveryMethod.Shipping;
-    public string ShippingAddress { get; set; } = string.Empty;
-    public string PostalCode { get; set; } = string.Empty;
-    public string City { get; set; } = string.Empty;
+    public string PickupSlotSummary { get; set; } = string.Empty;
     public string CustomerNote { get; set; } = string.Empty;
 }
 
@@ -33,9 +30,13 @@ public class OrderService(
             return new CheckoutResult(false, null, null, "Din varukorg är tom.");
         }
 
+        if (string.IsNullOrWhiteSpace(form.PickupSlotSummary))
+        {
+            return new CheckoutResult(false, null, null, "Välj dag och hämtningstid i salongen.");
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
 
-        var siteContent = await db.SiteContents.FirstOrDefaultAsync(cancellationToken) ?? new SiteContent();
         var productIds = cartItems.Select(c => c.ProductId).Distinct().ToList();
         var products = await db.Products
             .Where(p => productIds.Contains(p.Id) && p.IsActive)
@@ -65,25 +66,22 @@ public class OrderService(
         }
 
         var subtotal = orderItems.Sum(i => i.UnitPriceSek * i.Quantity);
-        var shipping = form.DeliveryMethod == DeliveryMethod.Pickup
-            ? 0
-            : (subtotal >= siteContent.FreeShippingThresholdSek ? 0 : siteContent.ShippingFeeSek);
 
         var order = new Order
         {
             OrderNumber = GenerateOrderNumber(),
             Status = OrderStatus.PendingPayment,
-            DeliveryMethod = form.DeliveryMethod,
+            DeliveryMethod = DeliveryMethod.Pickup,
             CustomerName = form.CustomerName.Trim(),
             CustomerEmail = form.CustomerEmail.Trim(),
             CustomerPhone = form.CustomerPhone.Trim(),
-            ShippingAddress = form.DeliveryMethod == DeliveryMethod.Shipping ? form.ShippingAddress.Trim() : "Hämta i salong (Vågengallerian)",
-            PostalCode = form.DeliveryMethod == DeliveryMethod.Shipping ? form.PostalCode.Trim() : "702 11",
-            City = form.DeliveryMethod == DeliveryMethod.Shipping ? form.City.Trim() : "Örebro",
+            ShippingAddress = $"Upphämtning: {form.PickupSlotSummary.Trim()}",
+            PostalCode = "702 11",
+            City = "Vågengallerian, Örebro",
             CustomerNote = form.CustomerNote.Trim(),
             SubtotalSek = subtotal,
-            ShippingSek = shipping,
-            TotalSek = subtotal + shipping,
+            ShippingSek = 0,
+            TotalSek = subtotal,
             Currency = "sek",
             Items = orderItems
         };

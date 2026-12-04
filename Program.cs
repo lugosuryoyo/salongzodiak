@@ -34,6 +34,7 @@ builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<AppDbCo
 
 builder.Services.AddSingleton<IPasswordHasher<AdminUser>, PasswordHasher<AdminUser>>();
 builder.Services.AddSingleton<ImageUploadService>();
+builder.Services.AddSingleton<PickupScheduleService>();
 builder.Services.AddScoped<StripeCheckoutService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<CartStateService>();

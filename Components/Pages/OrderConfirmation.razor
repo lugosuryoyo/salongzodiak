@@ -36,6 +36,11 @@
                             <span style="color:var(--ink-muted);">Status</span>
                             <span class="status-pill @(_order.Status == OrderStatus.Paid ? "paid" : "pending")">@_order.Status</span>
                         </div>
+                        <div style="padding:10px 0; margin-bottom:8px; border-bottom:1px solid var(--border); font-size:13.5px;">
+                            <div style="color:var(--ink-muted); font-size:11px; text-transform:uppercase; letter-spacing:0.08em;">Plats &amp; Hämtningstid</div>
+                            <strong>@_order.ShippingAddress</strong>
+                            <div style="color:var(--ink-muted); font-size:12px;">Zodiak Hair &amp; Shop · Nygatan 32, Vågengallerian, Örebro</div>
+                        </div>
                         @foreach (var item in _order.Items)
                         {
                             <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:14px;">

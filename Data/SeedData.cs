@@ -16,10 +16,29 @@ public static class SeedData
 
         await db.Database.EnsureCreatedAsync();
 
-        if (!await db.SiteContents.AnyAsync())
+        var existingSite = await db.SiteContents.FirstOrDefaultAsync();
+        if (existingSite is null)
         {
             db.SiteContents.Add(new SiteContent { Id = 1 });
             await db.SaveChangesAsync();
+        }
+        else
+        {
+            var updated = false;
+            if (existingSite.OpeningHours == "Mån–Fre 09:00–18:00 · Lör 09:00–15:00 · Sön Stängt")
+            {
+                existingSite.OpeningHours = "Mån–Fre 10:00–18:00 · Lör 10:00–16:00 · Sön 12:00–16:00";
+                updated = true;
+            }
+            if (existingSite.AnnouncementBarText.Contains("Fri frakt", StringComparison.OrdinalIgnoreCase))
+            {
+                existingSite.AnnouncementBarText = "Beställ online & hämta i salongen (0 kr) · Vågengallerian, Nygatan 32 i Örebro";
+                updated = true;
+            }
+            if (updated)
+            {
+                await db.SaveChangesAsync();
+            }
         }
 
         if (!await db.AdminUsers.AnyAsync())
@@ -162,7 +181,7 @@ public static class SeedData
                     Title = "Vinterkampanj: 20% på fukt & reparation",
                     Subtitle = "Ge håret ny lyster under kalla dagar",
                     BadgeText = "KAMPANJ · UPP TILL 20%",
-                    Description = "Under vår säsongskampanj får du nedsatt pris på utvalda schampon, balsam och djupverkande inpackningar. Beställ online med snabb leverans eller hämta kostnadsfritt hos oss i Vågengallerian.",
+                    Description = "Under vår säsongskampanj får du nedsatt pris på utvalda schampon, balsam och djupverkande inpackningar. Beställ online och hämta kostnadsfritt hos oss i Vågengallerian.",
                     CtaText = "Shoppa kampanjen",
                     CtaUrl = "/butik?kampanj=true",
                     DiscountPercent = 20,
