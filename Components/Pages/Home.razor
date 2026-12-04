@@ -177,7 +177,62 @@
     </div>
 </section>
 
-<section class="section section-soft" id="om-salongen">
+<section class="section section-soft" id="frisorer">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="eyebrow">Zodiak Hairteam</span>
+                <h2 class="section-title">Möt våra frisörer</h2>
+            </div>
+            <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="section-link">Välj frisör på Bokadirekt</a>
+        </div>
+
+        <div class="team-grid">
+            @foreach (var stylist in _stylists)
+            {
+                <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="team-card">
+                    <div class="team-photo-wrap">
+                        <img src="@stylist.ImageUrl" alt="@stylist.Name — Frisör på Zodiak Hair &amp; Shop" loading="lazy" />
+                    </div>
+                    <div class="team-card-footer">
+                        <span class="team-card-name">@stylist.Name</span>
+                        <span class="team-card-cta">Boka tid &rarr;</span>
+                    </div>
+                </a>
+            }
+        </div>
+
+        <div class="booking-split">
+            <div class="booking-poster">
+                <img src="/images/team/boka-tid.jpg" alt="Boka din tid idag på Zodiak Hair &amp; Shop" loading="lazy" />
+            </div>
+
+            <div>
+                <span class="eyebrow" style="color:var(--accent);">Drop-in &amp; Tidsbokning</span>
+                <h3 style="font-family:var(--font-display); font-size:clamp(24px, 3vw, 34px); font-weight:400; margin:0 0 14px;">
+                    Redo för en ny känsla i håret?
+                </h3>
+                <p style="color:#cfcac1; max-width:540px; margin:0;">
+                    Hos oss möter du lyhörda frisörer som skräddarsyr klippning, färg och hårvård efter just dig. Boka din tid online dygnet runt eller titta förbi på drop-in i Vågengallerian.
+                </p>
+
+                <div class="service-tags">
+                    <span class="service-tag">Klippning Dam, Herr &amp; Barn</span>
+                    <span class="service-tag">Balayage &amp; Slingor</span>
+                    <span class="service-tag">Färg &amp; Nyansering</span>
+                    <span class="service-tag">Styling &amp; Hårkur</span>
+                </div>
+
+                <div class="hero-actions">
+                    <a href="@_content.BookingUrl" target="_blank" rel="noopener" class="btn btn-light">Boka tid på Bokadirekt</a>
+                    <a href="tel:019129500" class="btn btn-ghost" style="color:#ffffff; border-color:rgba(255,255,255,0.28);">Ring 019-12 95 00</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="om-salongen">
     <div class="container salon-grid">
         <div class="salon-visual-stack">
             <div class="salon-photo-main">
@@ -229,6 +284,18 @@
 </section>
 
 @code {
+    private record StylistCard(string Name, string ImageUrl);
+
+    private static readonly StylistCard[] _stylists =
+    [
+        new("Saga", "/images/team/saga.jpg"),
+        new("Yasmine", "/images/team/yasmine.jpg"),
+        new("Emma", "/images/team/emma.jpg"),
+        new("Bella", "/images/team/bella.jpg"),
+        new("Ellen", "/images/team/ellen.jpg"),
+        new("Sandra", "/images/team/sandra.jpg")
+    ];
+
     private SiteContent _content = new();
     private List<Campaign> _campaigns = [];
     private List<Product> _featuredProducts = [];

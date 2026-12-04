@@ -436,6 +436,113 @@ button, input, select, textarea {
   border-radius: var(--radius-sm);
 }
 
+/* Team / Stylists Grid */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.team-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.team-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.team-photo-wrap {
+  aspect-ratio: 399 / 501;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-stone);
+}
+
+.team-photo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.team-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.team-card-name {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.team-card-cta {
+  font-size: 12px;
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: color 0.15s ease;
+}
+
+.team-card:hover .team-card-cta {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Booking Feature Split */
+.booking-split {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 48px;
+  align-items: center;
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  padding: 40px 48px;
+  margin-top: 56px;
+}
+
+.booking-poster {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  aspect-ratio: 335 / 597;
+  max-height: 400px;
+  margin: 0 auto;
+}
+
+.booking-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.service-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 28px;
+}
+
+.service-tag {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #e7e4de;
+}
+
 /* Shop Banner */
 .shop-hero-banner {
   position: relative;
@@ -1187,8 +1294,14 @@ button, input, select, textarea {
   }
 
   .product-grid,
-  .lookbook-grid {
+  .lookbook-grid,
+  .team-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .booking-split {
+    grid-template-columns: 1fr;
+    padding: 32px 24px;
   }
 
   .stats-grid {
